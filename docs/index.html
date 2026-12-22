@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; child-src blob:; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Spin–phonon numerical lab</title>
+<style>:root{font-family:system-ui,sans-serif;color:#142d3b;background:#f4f6f7;font-size:16px;line-height:1.5}*{box-sizing:border-box}body{margin:0}main{max-width:1280px;margin:auto;padding:28px}h1{font-size:2.3rem;line-height:1.15;margin:.3em 0}h2{font-size:1.45rem}h3{font-size:1rem;margin:0 0 8px}p{margin:.65em 0}a{color:#175b85;overflow-wrap:anywhere}.eyebrow{letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}fieldset{border:1px solid #b6c4cc;border-radius:8px;margin:18px 0;padding:16px;background:white;min-width:0}legend{font-weight:650;padding:0 6px}.controls,.stages,.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:start}label{display:flex;flex-direction:column;gap:4px;max-width:100%}input,select,button{font:inherit;min-height:44px;border:1px solid #879ba6;border-radius:5px;padding:8px;max-width:100%}input{width:160px}button{background:#163e55;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #c85c00;outline-offset:3px}.stage,.mode{flex:1;min-width:180px;padding:10px;border:1px solid #d5dfe5;border-radius:5px}.stage label,.mode label{margin-bottom:8px}.stage input,.mode input{width:100%}progress{width:180px;max-width:100%;align-self:center}.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.columns>section{min-width:0}.plot-card{height:365px;background:white;border:1px solid #bacbd4;border-radius:8px;padding:12px;margin:14px 0;overflow:auto}.plot{height:210px;width:100%}.plot svg{width:100%;height:100%;display:block}.flags{display:flex;flex-wrap:wrap;gap:5px;font-size:.78rem}.flag{padding:2px 6px;border:1px solid;border-radius:4px;overflow-wrap:anywhere}.green{background:#e2f4e8;color:#17582b}.amber{background:#fff0c6;color:#704900}.red,.warning{background:#ffe0e0;color:#8a1515;border:2px solid #a72525}.warning{padding:12px}.extra{padding:8px 0}.extra button{margin-top:10px}.extra select{width:100%}footer{margin-top:28px;border-top:1px solid #bacbd4;padding-top:16px;font-size:.85rem}#status{font-weight:650}#retained span{display:inline-block}#preset-details,#run-state{overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:700px){main{padding:16px}.columns{grid-template-columns:minmax(0,1fr);gap:10px}h1{font-size:1.9rem}.plot-card{height:365px}.stage,.mode{min-width:100%}.controls>label{flex:1;min-width:110px}.controls input{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header><p class="eyebrow">Small open numerical lab</p><h1>Spin–phonon dynamics</h1>
+<p>Clos et al., <cite>Phys. Rev. Lett. 117, 170401 (2016)</cite> · <a href="https://doi.org/10.1103/PhysRevLett.117.170401" rel="noreferrer">DOI: 10.1103/PhysRevLett.117.170401</a></p>
+<p>exploratory, not reviewed by a person</p><p id="build-warning" class="warning" hidden>Development preview: the engine is a stub with made-up numbers. Do not interpret these curves.</p></header>
+<section aria-labelledby="computed-title"><h2 id="computed-title">What is computed</h2>
+<p>H = sum_j w_j n_j + (wz/2) sz + (Om/2) (s+ D + s- D^dagger), D = product_j exp(i eta_j (a_j + a_j^dagger)).</p>
+<p>Frequencies are in MHz; times are in microseconds. Evolution uses U = exp(-2*pi*i*H*t). Each mode is truncated at nc, with states 0 through nc inclusive. Parameters come from explorer/preset1.json, preset2.json and preset3.json; controls select the cutoff, stages and initial states.</p>
+<p>This is a new calculation; it uses neither the paper's data nor the paper's code.</p>
+<p>The preset parameters are central values published in the paper (Table III of its arXiv version, 1509.07712); the ion chain is approximated with equal masses and the spin on an end ion.</p>
+<p>AI-authored with OpenAI Codex and Claude.</p></section>
+<form id="parameters">
+<fieldset><legend>Parameters</legend><div class="controls">
+<label>Ions <select id="ions"><option>1</option><option>2</option><option>3</option></select></label>
+<label>Cutoff nc <input id="cutoff" type="number" min="16" max="20" step="1" value="16" required></label>
+<label>Samples <input id="samples" type="number" min="4" max="2000" step="1" value="300" required></label>
+</div><p id="preset-details"></p></fieldset>
+<fieldset><legend>Three consecutive stages</legend><div id="stages" class="stages"></div><p>Detuning in MHz; duration in µs. Stage boundaries are marked on every plot.</p></fieldset>
+<fieldset><legend>Initial spin</legend><p>Convention: θ = 0 is UP (+z); θ = π is DOWN (−z). φ is the azimuth. Angles are in radians.</p><div class="controls">
+<label>θ <input id="theta" type="number" min="0" max="3.141592653589793" step="any" value="3.141592653589793" required></label>
+<label>φ <input id="phi" type="number" step="any" value="0" required></label></div><p id="spin-state"></p></fieldset>
+<fieldset><legend>Initial state of each mode</legend><div id="modes" class="controls"></div></fieldset>
+<div class="actions"><button id="run" type="submit">Run</button><span>Three ions take about a minute.</span><button id="stop" type="button" disabled>Stop</button><progress id="progress" max="1" value="0" aria-label="Run progress"></progress></div>
+</form>
+<p id="status" role="status" aria-live="polite">Ready. Choose parameters, then Run.</p>
+<section aria-label="Run quality"><p id="retained">Retained population: awaiting a run.</p><p>Trust flags show how much a curve moves when the cutoff goes from nc-2 (three ions: nc-1) to nc: green &lt; 0.01, amber &lt; 0.05, red otherwise. Occupation differences are relative to max(1, occupation). A flag does not say the curve is right. Below nc = 3: red, not checked.</p><p id="window">Common time window: awaiting a run.</p><p id="run-state"></p></section>
+<div class="columns">
+<section aria-labelledby="closed-title"><h2 id="closed-title">closed system</h2>
+<article class="plot-card"><h3>Spin components</h3><div id="spin-plot" class="plot"></div><div id="spin-flags" class="flags"></div></article>
+<article class="plot-card"><h3>Mode occupations</h3><div id="occupation-plot" class="plot"></div><div id="occupation-flags" class="flags"></div></article>
+<article class="plot-card"><h3 id="entropy-title">Spin entropy (bits)</h3><div id="entropy-plot" class="plot"></div><div id="entropy-flags" class="flags"></div></article>
+<div class="extra"><label>Time for logarithmic negativity <select id="neg-time" disabled><option>Run first</option></select></label><button id="negativity" type="button" disabled>Calculate negativity</button><p id="neg-value" role="status">Spin | all modes; calculated only on request.</p></div>
+</section>
+<section aria-labelledby="open-title"><h2 id="open-title">spin as open system</h2>
+<article class="plot-card"><h3>Trace distance: +x / −x</h3><div id="distance-x-plot" class="plot"></div><div id="distance-x-flags" class="flags"></div><p id="backflow-x"></p></article>
+<article class="plot-card"><h3>Trace distance: +y / −y</h3><div id="distance-y-plot" class="plot"></div><div id="distance-y-flags" class="flags"></div><p id="backflow-y"></p></article>
+<article class="plot-card"><h3>Trace distance: +z / −z</h3><div id="distance-z-plot" class="plot"></div><div id="distance-z-flags" class="flags"></div><p id="backflow-z"></p></article>
+<div class="extra"><p id="bound">Sampled summed increases: awaiting a run.</p><p>The largest of these three pairwise sums is a lower bound of the BLP backflow measure over the displayed time window. It depends on sampling and is not the full measure.</p></div>
+</section></div>
+<section aria-label="Run record"><button id="download" type="button" disabled>Download run record (JSON)</button><p id="record-status" role="status">Includes configuration, result, engine version and SHA-256 of the JSON result. The file is saved only when requested.</p></section>
+<footer><p>GitHub, which hosts this page, logs visitor IP addresses; the page itself sends and stores nothing</p><p>Code: MIT / text and figures: CC BY 4.0.</p></footer>
+</main>
+<script id="bundle" type="application/json">{"worker":"// Real symmetric eigenproblem for the offline explorer. Only the upper\n// triangle is read. The input is work space and must be writable.\n// Returns ascending values and (optionally) eigenvectors as columns of a\n// row-major matrix. The vectors alias a. No dependency on a linear algebra\n// library or on the browser environment.\nfunction eigen(a, n, vectors = true) {\n  if (!Number.isInteger(n) || n \u003c 1 || a.length !== n * n) {\n    throw new RangeError(\"Expected a nonempty square matrix\");\n  }\n  const d = new Float64Array(n);\n  const e = new Float64Array(n - 1);\n  const work = new Float64Array(n);\n  const rows = vectors ? new Float64Array(n * n) : null;\n\n  // Keep the QR rotations away from overflow and underflow. Leave matrices\n  // near unit scale alone, including density operators with tiny entries.\n  let peak = 0;\n  for (let i = 0; i \u003c n; i++) {\n    for (let j = i; j \u003c n; j++) peak = Math.max(peak, Math.abs(a[i*n+j]));\n  }\n  if (!Number.isFinite(peak)) throw new RangeError(\"Non-finite matrix\");\n  const scale = peak > 1e100 || (peak !== 0 && peak \u003c 1e-100) ? peak : 1;\n  if (scale !== 1) {\n    for (let i = 0; i \u003c n; i++) {\n      for (let j = i; j \u003c n; j++) a[i*n+j] /= scale;\n    }\n  }\n\n  // Reduce A to tridiagonal form T = Q^T A Q. Keep the reflector v in\n  // row k and its coefficient tau in the vacated diagonal position.\n  for (let k = 0; k \u003c n; k++) {\n    const row = k*n, p = k + 1;\n    d[k] = a[row+k];\n    if (p === n) break;\n    const first = a[row+p];\n    let largest = 0;\n    for (let j = p + 1; j \u003c n; j++) largest = Math.max(largest, Math.abs(a[row+j]));\n    if (largest === 0) {\n      e[k] = first;\n      a[row+k] = 0;\n      continue;\n    }\n    largest = Math.max(largest, Math.abs(first));\n    let norm2 = 0;\n    for (let j = p; j \u003c n; j++) {\n      const t = a[row+j] / largest;\n      norm2 += t*t;\n    }\n    const sign = first \u003c 0 ? -1 : 1;\n    const norm = Math.sqrt(norm2);\n    e[k] = -sign * largest * norm;\n    for (let j = p; j \u003c n; j++) a[row+j] = (a[row+j] / largest) / norm;\n    a[row+p] += sign;\n    const tau = 1 / Math.abs(a[row+p]);\n    a[row+k] = tau;\n\n    // Symmetric rank-two update H A H = A - v w^T - w v^T, where\n    // H = I - tau v v^T and w = tau A v - (tau^2/2)(v^T A v) v.\n    work.fill(0, p);\n    let quadratic = 0;\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n;\n      const vi = a[row+i];\n      let sum = work[i] + a[base+i]*vi;\n      for (let j = i + 1; j \u003c n; j++) {\n        const x = a[base+j];\n        sum += x*a[row+j];\n        work[j] += x*vi;\n      }\n      work[i] = tau*sum;\n      quadratic += work[i]*vi;\n    }\n    const correction = 0.5*tau*quadratic;\n    for (let j = p; j \u003c n; j++) work[j] -= correction*a[row+j];\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n, vi = a[row+i], wi = work[i];\n      for (let j = i; j \u003c n; j++) a[base+j] -= vi*work[j] + wi*a[row+j];\n    }\n  }\n\n  // Store Q^T so that each rotation of the eigenvectors touches two\n  // contiguous rows. Skip all of this work for eigenvalues alone.\n  if (rows) {\n    for (let i = 0; i \u003c n; i++) rows[i*n+i] = 1;\n    for (let k = n - 3; k >= 0; k--) {\n      const row = k*n, tau = a[row+k];\n      if (!tau) continue;\n      for (let i = k + 1; i \u003c n; i++) {\n        const base = i*n;\n        let dot = 0;\n        for (let j = k + 1; j \u003c n; j++) dot += rows[base+j]*a[row+j];\n        dot *= tau;\n        for (let j = k + 1; j \u003c n; j++) rows[base+j] -= dot*a[row+j];\n      }\n    }\n  }\n  function rotate(i, c, s) {\n    const p = i*n, q = p+n;\n    for (let j = 0; j \u003c n; j++) {\n      const x = rows[p+j], y = rows[q+j];\n      rows[p+j] = c*x + s*y;\n      rows[q+j] = c*y - s*x;\n    }\n  }\n\n  // Implicit QR on the trailing unreduced block. Chase one off-band\n  // element down the tridiagonal with adjacent Givens rotations.\n  // Near a rank-deficient density matrix, both local diagonal entries can\n  // be much smaller than the backward error of tridiagonalization. Bound\n  // deflation by the input scale as well as by the local diagonal entries.\n  const floor = Math.max(Number.MIN_VALUE, Number.EPSILON*(peak/scale));\n  let last = n - 1, iterations = 0;\n  while (last > 0) {\n    let start = last;\n    while (start > 0) {\n      const size = Math.abs(d[start-1]) + Math.abs(d[start]);\n      if (Math.abs(e[start-1]) \u003c= Math.max(floor, Number.EPSILON*size)) {\n        e[start-1] = 0;\n        break;\n      }\n      start--;\n    }\n    if (start === last) {\n      last--;\n      iterations = 0;\n      continue;\n    }\n    if (++iterations > 100) throw new Error(\"Symmetric QR failed to converge\");\n\n    const delta = 0.5*(d[last-1] - d[last]), off = e[last-1];\n    // Choose the eigenvalue of the bottom 2x2 closest to d[last]\n    // (Wilkinson shift). The small rotation tangent also solves 2x2.\n    const tangent = off / (delta + (delta \u003c 0 ? -1 : 1)*Math.hypot(delta, off));\n    const shift = d[last] - tangent*off;\n    if (start === last-1) {\n      d[start] += tangent*off;\n      d[last] = shift;\n      e[start] = 0;\n      if (rows) {\n        const c = 1 / Math.sqrt(1 + tangent*tangent);\n        rotate(start, c, c*tangent);\n      }\n      continue;\n    }\n\n    let x = d[start] - shift, y = e[start];\n    for (let i = start; i \u003c last; i++) {\n      const radius = Math.hypot(x, y);\n      const c = radius === 0 ? 1 : x/radius;\n      const s = radius === 0 ? 0 : y/radius;\n      if (i !== start) e[i-1] = radius;\n      const gap = d[i+1] - d[i];\n      const change = s*(2*c*e[i] + s*gap);\n      d[i] += change;\n      d[i+1] -= change;\n      e[i] = (c*c - s*s)*e[i] + c*s*gap;\n      if (rows) rotate(i, c, s);\n      if (i \u003c last-1) {\n        x = e[i];\n        y = s*e[i+1];\n        e[i+1] *= c;\n      }\n    }\n  }\n\n  if (!rows) {\n    d.sort();\n    if (scale !== 1) for (let i = 0; i \u003c n; i++) d[i] *= scale;\n    return {values: d, vectors: null};\n  }\n  const order = Array.from({length: n}, (_, i) => i).sort((i, j) => d[i] - d[j]);\n  for (let j = 0; j \u003c n; j++) {\n    const src = order[j];\n    work[j] = scale*d[src];\n    for (let i = 0; i \u003c n; i++) a[i*n+j] = rows[src*n+i];\n  }\n  return {values: work, vectors: a};\n}\n\n;\n// Ascending eigenvalues of a complex Hermitian matrix, for entropies.\n// Both row-major inputs are overwritten. Only their upper triangles are\n// required and the diagonal is real. Uses eigen.js for the final QR step.\nfunction hermitianValues(re, im, n) {\n  if (!Number.isInteger(n) || n \u003c 1 || re.length !== n*n || im.length !== n*n) {\n    throw new RangeError(\"Expected square real and imaginary parts\");\n  }\n  let peak = 0;\n  for (let i = 0; i \u003c n; i++) {\n    for (let j = i; j \u003c n; j++) {\n      const ij = i*n+j;\n      peak = Math.max(peak, Math.abs(re[ij]), Math.abs(im[ij]));\n    }\n  }\n  if (!Number.isFinite(peak)) throw new RangeError(\"Non-finite Hermitian matrix\");\n  const scale = peak > 1e100 || (peak !== 0 && peak \u003c 1e-100) ? peak : 1;\n  if (scale !== 1) {\n    for (let i = 0; i \u003c n; i++) for (let j = i; j \u003c n; j++) {\n      re[i*n+j] /= scale;\n      im[i*n+j] /= scale;\n    }\n  }\n\n  const vr = new Float64Array(n), vi = new Float64Array(n);\n  const wr = new Float64Array(n), wi = new Float64Array(n);\n  for (let k = 0; k \u003c n-1; k++) {\n    const row = k*n, p = k+1;\n    let largest = 0;\n    for (let j = p+1; j \u003c n; j++) {\n      largest = Math.max(largest, Math.abs(re[row+j]), Math.abs(im[row+j]));\n    }\n    const xr = re[row+p], xi = -im[row+p];\n    if (largest === 0) {\n      re[row+p] = Math.hypot(xr, xi);\n      continue;\n    }\n\n    // Column x below the diagonal is the conjugate of the stored row.\n    // The reflector I - tau v v* uses v = x / norm(x) + phase(x_1) e_1.\n    largest = Math.max(largest, Math.abs(xr), Math.abs(xi));\n    let norm2 = 0;\n    for (let j = p; j \u003c n; j++) {\n      const r = re[row+j]/largest, s = -im[row+j]/largest;\n      vr[j] = r;\n      vi[j] = s;\n      norm2 += r*r + s*s;\n    }\n    const norm = Math.sqrt(norm2), first = Math.hypot(xr, xi);\n    const tau = 1 / (1 + (first / largest) / norm);\n    for (let j = p; j \u003c n; j++) {\n      vr[j] /= norm;\n      vi[j] /= norm;\n    }\n    vr[p] += first === 0 ? 1 : xr/first;\n    vi[p] += first === 0 ? 0 : xi/first;\n\n    // Apply the Hermitian rank-two update A \u003c- A - v w* - w v*\n    // with w = tau A v - 0.5 tau^2 (v* A v) v.\n    wr.fill(0, p);\n    wi.fill(0, p);\n    let quadratic = 0;\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n, r = vr[i], s = vi[i];\n      let real = wr[i] + re[base+i]*r, imag = wi[i] + re[base+i]*s;\n      for (let j = i+1; j \u003c n; j++) {\n        const a = re[base+j], b = im[base+j];\n        real += a*vr[j] - b*vi[j];\n        imag += a*vi[j] + b*vr[j];\n        wr[j] += a*r + b*s;\n        wi[j] += a*s - b*r;\n      }\n      wr[i] = tau*real;\n      wi[i] = tau*imag;\n      quadratic += wr[i]*r + wi[i]*s;\n    }\n    const correction = 0.5*tau*quadratic;\n    for (let j = p; j \u003c n; j++) {\n      wr[j] -= correction*vr[j];\n      wi[j] -= correction*vi[j];\n    }\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n, a = vr[i], b = vi[i], c = wr[i], d = wi[i];\n      re[base+i] -= 2*(a*c + b*d);\n      for (let j = i+1; j \u003c n; j++) {\n        re[base+j] -= a*wr[j] + b*wi[j] + c*vr[j] + d*vi[j];\n        im[base+j] -= b*wr[j] - a*wi[j] + d*vr[j] - c*vi[j];\n      }\n    }\n\n    // Diagonal rephasing makes every tridiagonal off-diagonal entry real\n    // and nonnegative. Only its magnitude is needed for the spectrum.\n    re[row+p] = largest*norm;\n    re.fill(0, row+p+1, row+n);\n  }\n  const values = eigen(re, n, false).values;\n  if (scale !== 1) for (let j = 0; j \u003c n; j++) values[j] *= scale;\n  return values;\n}\n\n;\n// Offline finite-box dynamics, MHz and microseconds. AI-authored; see PROVENANCE.md.\nif (typeof module !== 'undefined') {\n  const fs=require('node:fs'),vm=require('node:vm');\n  if(typeof eigen==='undefined')vm.runInThisContext(fs.readFileSync(__dirname+'/../explorer/eigen.js','utf8'));\n  if(typeof hermitianValues==='undefined')vm.runInThisContext(fs.readFileSync(__dirname+'/../explorer/hermitian.js','utf8'));\n}\nconst labZeros=n=>new Float64Array(n);\nfunction labConfig(input){\n  const c={...input,nc:input.nc??[0,16,10,6][input.N],spin:input.spin??{theta:Math.PI,phi:0},samples:input.samples??300};\n  const f=Number.isFinite;\n  if(![1,2,3].includes(c.N)||!Number.isInteger(c.nc)||c.nc\u003c1||c.nc>[0,20,20,6][c.N]||!f(c.drive)||!Number.isInteger(c.samples)||c.samples\u003c2||c.samples>2001||!f(c.spin.theta)||!f(c.spin.phi)||!Array.isArray(c.stages)||c.stages.length!==3||c.stages.some(s=>!f(s.det)||!f(s.duration)||s.duration\u003c=0)||[c.omega,c.eta,c.modes].some(a=>!Array.isArray(a)||a.length!==c.N)||c.omega.some(x=>!f(x)||x\u003c=0)||c.eta.some(x=>!f(x)))throw Error('Invalid config');\n  for(const m of c.modes)if(m.type==='thermal'?!f(m.nbar)||m.nbar\u003c0:m.type==='fock'?!Number.isInteger(m.n)||m.n\u003c0||m.n>c.nc:m.type==='coherent'?!f(m.abs)||m.abs\u003c0||!f(m.arg):true)throw Error('Invalid mode');\n  return c;\n}\nfunction labDisplacement(q,eta){\n  const m=q+30,a=labZeros(m*m),out=labZeros(q*q);\n  for(let i=1;i\u003cm;i++)a[(i-1)*m+i]=Math.sqrt(i);\n  const {values:w,vectors:v}=eigen(a,m);\n  for(let i=0;i\u003cq;i++)for(let j=0;j\u003cq;j++)for(let k=0;k\u003cm;k++)out[i*q+j]+=v[i*m+k]*v[j*m+k]*Math.cos(eta*w[k]+(j-i)*Math.PI/2);\n  return out;\n}\n// V^T A V, using contiguous inner loops; V is real orthogonal.\nfunction labTransform(a,v,n){\n  if(!a.some(x=>x!==0))return labZeros(n*n);\n  const tmp=labZeros(n*n),out=labZeros(n*n);\n  for(let i=0;i\u003cn;i++)for(let k=0;k\u003cn;k++){const x=a[i*n+k];if(x===0)continue;for(let j=0;j\u003cn;j++)tmp[i*n+j]+=x*v[k*n+j];}\n  for(let k=0;k\u003cn;k++)for(let i=0;i\u003cn;i++){const x=v[k*n+i];if(x===0)continue;for(let j=0;j\u003cn;j++)out[i*n+j]+=x*tmp[k*n+j];}\n  return out;\n}\nfunction labTranspose(v,n){const a=labZeros(n*n);for(let i=0;i\u003cn;i++)for(let j=0;j\u003cn;j++)a[i*n+j]=v[j*n+i];return a;}\nfunction labPhase(r,e,t,n){\n  const re=labZeros(n*n),im=labZeros(n*n);\n  for(let i=0;i\u003cn;i++)for(let j=0;j\u003cn;j++){const k=i*n+j,p=-2*Math.PI*(e[i]-e[j])*t,co=Math.cos(p),si=Math.sin(p);re[k]=r.re[k]*co-r.im[k]*si;im[k]=r.re[k]*si+r.im[k]*co;}\n  return {re,im};\n}\nfunction labSetup(c){\n  const q=c.nc+1,d=q**c.N,n=2*d,digits=Array.from({length:c.N},(_,j)=>Int32Array.from({length:d},(_,i)=>Math.floor(i/q**(c.N-1-j))%q));\n  let retained=1,pure=true;\n  const local=c.modes.map(m=>{\n    const re=labZeros(q*q),im=labZeros(q*q);let mass=0;\n    if(m.type==='coherent'){\n      const p=labZeros(q);p[0]=Math.exp(-m.abs*m.abs);for(let i=1;i\u003cq;i++)p[i]=p[i-1]*m.abs*m.abs/i;mass=p.reduce((a,b)=>a+b,0);\n      for(let i=0;i\u003cq;i++)for(let j=0;j\u003cq;j++){const angle=(i-j)*(m.arg-Math.PI/2),a=Math.sqrt(p[i]*p[j])/mass;re[i*q+j]=a*Math.cos(angle);im[i*q+j]=a*Math.sin(angle);}\n    }else{\n      for(let i=0;i\u003cq;i++){const p=m.type==='fock'?+(i===m.n):(m.nbar/(1+m.nbar))**i/(1+m.nbar);re[i*q+i]=p;mass+=p;}\n      if(m.type==='thermal'&&m.nbar>0)pure=false;for(let i=0;i\u003cq;i++)re[i*q+i]/=mass;\n    }\n    retained*=mass;return {re,im};\n  });\n  if(!(retained>0)||!Number.isFinite(retained))throw Error('Initial box has zero representable weight');\n  // Four Hermitian operators I/2, sx/2, sy/2, sz/2 tensor the same mode state.\n  const rho=Array.from({length:4},()=>({re:labZeros(n*n),im:labZeros(n*n)}));\n  for(let i=0;i\u003cd;i++)for(let j=0;j\u003cd;j++){\n    let x=1,y=0;for(let k=0;k\u003cc.N;k++){const a=digits[k][i]*q+digits[k][j],u=local[k].re[a],v=local[k].im[a];[x,y]=[x*u-y*v,x*v+y*u];}\n    for(let s=0;s\u003c2;s++)for(let t=0;t\u003c2;t++){const k=(s*d+i)*n+t*d+j;\n      if(s===t){rho[0].re[k]=x/2;rho[0].im[k]=y/2;rho[3].re[k]=(1-2*s)*x/2;rho[3].im[k]=(1-2*s)*y/2;}\n      else{rho[1].re[k]=x/2;rho[1].im[k]=y/2;rho[2].re[k]=(1-2*s)*y/2;rho[2].im[k]=-(1-2*s)*x/2;}\n    }\n  }\n  const ds=c.eta.map(e=>labDisplacement(q,e)),base=labZeros(n*n),ops=Array.from({length:4+c.N},()=>({re:labZeros(n*n),im:labZeros(n*n)}));\n  for(let i=0;i\u003cn;i++){const a=i%d,s=Math.floor(i/d);let en=0;for(let j=0;j\u003cc.N;j++){en+=c.omega[j]*digits[j][a];ops[4+j].re[i*n+i]=digits[j][a];}base[i*n+i]=en;ops[0].re[i*n+i]=1;ops[3].re[i*n+i]=1-2*s;ops[1].re[i*n+(1-s)*d+a]=1;ops[2].im[i*n+(1-s)*d+a]=2*s-1;}\n  for(let i=0;i\u003cd;i++)for(let j=0;j\u003cd;j++){let x=c.drive/2;for(let k=0;k\u003cc.N;k++)x*=ds[k][digits[k][i]*q+digits[k][j]];base[i*n+d+j]=base[(d+j)*n+i]=x;}\n  return {n,d,rho,ops,base,retained,pure};\n}\nfunction labTimes(c){const b=[0];for(const s of c.stages)b.push(b.at(-1)+s.duration);const t=Array.from({length:c.samples},(_,i)=>b[3]*i/(c.samples-1)).concat(b).sort((a,b)=>a-b);return t.filter((x,i)=>i===0||x-t[i-1]>1e-12);}\n// Spectral sums use trigonometric recurrence on the uniform interior grid.\n// Boundary intervals are evaluated explicitly, avoiding time-stepping error.\nfunction labCurve(a,o,e,times,n,step){\n  const out=labZeros(times.length),tau=-2*Math.PI;\n  for(let i=0;i\u003cn;i++)for(let j=i;j\u003cn;j++){\n    const k=i*n+j,f=i===j?1:2,x=f*(a.re[k]*o.re[k]+a.im[k]*o.im[k]),y=f*(a.re[k]*o.im[k]-a.im[k]*o.re[k]);\n    if(x===0&&y===0)continue;\n    const w=tau*(e[i]-e[j]),cd=Math.cos(w*step),sd=Math.sin(w*step);\n    let co=Math.cos(w*times[0]),si=Math.sin(w*times[0]);\n    for(let t=0;t\u003ctimes.length;t++){\n      out[t]+=x*co+y*si;\n      if(t+1\u003ctimes.length){\n        if(Math.abs(times[t+1]-times[t]-step)\u003c1e-12){const next=co*cd-si*sd;si=si*cd+co*sd;co=next;}\n        else{co=Math.cos(w*times[t+1]);si=Math.sin(w*times[t+1]);}\n      }\n    }\n  }\n  return out;\n}\nfunction labCalculate(c,onProgress,requested){\n  const {n,d,ops,base,retained,pure,rho:initial}=labSetup(c);let rho=initial,start=0,previous=null;\n  const t=labTimes(c),r={t,stage:[],sx:[],sy:[],sz:[],occupation:Array.from({length:c.N},()=>[]),spinEntropy:[],pure,distance:{x:[],y:[],z:[]},backflow:{x:0,y:0,z:0},retained:{value:retained,level:retained\u003c.95?'red':retained\u003c.99?'amber':'green'},norm:[],stageEnergy:[]};\n  const b=[1,Math.sin(c.spin.theta)*Math.cos(c.spin.phi),Math.sin(c.spin.theta)*Math.sin(c.spin.phi),Math.cos(c.spin.theta)];let cursor=0;\n  for(let s=0;s\u003c3;s++){\n    const h=base.slice();for(let i=0;i\u003cn;i++)h[i*n+i]+=(i\u003cd?1:-1)*c.stages[s].det/2;\n    const {values:e,vectors:v}=eigen(h,n);\n    let basis=v;\n    if(previous){\n      basis=labZeros(n*n);\n      for(let k=0;k\u003cn;k++)for(let i=0;i\u003cn;i++){const x=previous[k*n+i];for(let j=0;j\u003cn;j++)basis[i*n+j]+=x*v[k*n+j];}\n    }\n    rho=rho.map(a=>({re:labTransform(a.re,basis,n),im:labTransform(a.im,basis,n)}));\n    const ob=ops.map(a=>({re:labTransform(a.re,v,n),im:labTransform(a.im,v,n)}));\n    const energy=rho.map(a=>e.reduce((sum,x,i)=>sum+x*a.re[i*n+i],0)).reduce((sum,x,i)=>sum+x*b[i],0),end=start+c.stages[s].duration;\n    const indices=[];while(cursor\u003ct.length&&(s===2||t[cursor]\u003cend-1e-12))indices.push(cursor++);\n    if(requested!==undefined&&indices.includes(requested)){\n      const re=labZeros(n*n),im=labZeros(n*n);rho.forEach((a,k)=>{const p=labPhase(a,e,t[requested]-start,n);for(let i=0;i\u003cn*n;i++){re[i]+=b[k]*p.re[i];im[i]+=b[k]*p.im[i];}});const vt=labTranspose(v,n);return {re:labTransform(re,vt,n),im:labTransform(im,vt,n),n,d};\n    }\n    if(requested===undefined){\n      const selected={re:labZeros(n*n),im:labZeros(n*n)};\n      for(let a=0;a\u003c4;a++)for(let k=0;k\u003cn*n;k++){selected.re[k]+=b[a]*rho[a].re[k];selected.im[k]+=b[a]*rho[a].im[k];}\n      const times=indices.map(i=>t[i]-start),step=t.at(-1)/(c.samples-1);\n      const actual=ob.map(o=>labCurve(selected,o,e,times,n,step));\n      const channels=[1,2,3].map(k=>[1,2,3].map(o=>labCurve(rho[k],ob[o],e,times,n,step)));\n      for(let z=0;z\u003cindices.length;z++){\n        r.stage.push(s);r.norm.push(actual[0][z]);r.sx.push(actual[1][z]);r.sy.push(actual[2][z]);r.sz.push(actual[3][z]);r.stageEnergy.push(energy);\n        for(let j=0;j\u003cc.N;j++)r.occupation[j].push(actual[4+j][z]);\n        const p=Math.max(0,Math.min(.5,(1-Math.hypot(actual[1][z],actual[2][z],actual[3][z]))/2));r.spinEntropy.push(p===0?0:-p*Math.log2(p)-(1-p)*Math.log2(1-p));\n        ['x','y','z'].forEach((key,k)=>r.distance[key].push(Math.hypot(...channels[k].map(a=>a[z]))));\n      }\n    }\n    rho=rho.map(a=>labPhase(a,e,c.stages[s].duration,n));previous=v;start=end;if(onProgress)onProgress((s+1)/3);\n  }\n  for(const k of ['x','y','z'])for(let i=1;i\u003ct.length;i++)r.backflow[k]+=Math.max(0,r.distance[k][i]-r.distance[k][i-1]);return r;\n}\nfunction run(config,onProgress){\n  const c=labConfig(config),r=labCalculate(c,onProgress&&(x=>onProgress(x/2))),lower=c.nc-(c.N===3?1:2);\n  const comparable=c.nc>=3&&!c.modes.some(m=>m.type==='fock'&&m.n>lower),low=comparable?labCalculate({...c,nc:lower},onProgress&&(x=>onProgress(.5+x/2))):null;\n  r.flags={};const curves=x=>({...Object.fromEntries(['sx','sy','sz','spinEntropy'].map(k=>[k,x[k]])),...Object.fromEntries(['x','y','z'].map(k=>['distance.'+k,x.distance[k]])),...Object.fromEntries(x.occupation.map((a,j)=>['occupation.'+j,a]))}),other=low&&curves(low);\n  for(const [key,a] of Object.entries(curves(r))){const diff=low?Math.max(...a.map((x,i)=>Math.abs(x-other[key][i])/(key.startsWith('occupation.')?Math.max(1,Math.abs(x)):1))):null;r.flags[key]=low?{diff,level:diff\u003c.01?'green':diff\u003c.05?'amber':'red'}:{diff:null,level:'red',reason:'not checked'};}\n  if(onProgress)onProgress(1);return r;\n}\nfunction negativity(config,sampleIndex){\n  const c=labConfig(config);if(!Number.isInteger(sampleIndex)||sampleIndex\u003c0||sampleIndex>=labTimes(c).length)throw Error('Invalid sample index');\n  const {re,im,n,d}=labCalculate(c,null,sampleIndex),a=labZeros(n*n),b=labZeros(n*n);\n  for(let i=0;i\u003cn;i++)for(let j=i;j\u003cn;j++){const row=Math.floor(j/d)*d+i%d,col=Math.floor(i/d)*d+j%d;a[i*n+j]=re[row*n+col];b[i*n+j]=im[row*n+col];}\n  return Math.max(0,Math.log2(hermitianValues(a,b,n).reduce((sum,x)=>sum+Math.abs(x),0)));\n}\nif (typeof module !== 'undefined') module.exports = {run, negativity};\n\n;\n// This adapter only routes messages; all numerical work belongs to the engine.\nlet activeConfig = null;\nself.onmessage = async function (event) {\n  const {type, config, sampleIndex} = event.data;\n  try {\n    if (type === 'run') {\n      activeConfig = config;\n      const result = await run(config, fraction => self.postMessage({type:'progress', fraction}));\n      self.postMessage({type:'result', result});\n    } else if (type === 'negativity') {\n      if (!activeConfig) throw new Error('Run first.');\n      const value = await negativity(activeConfig, sampleIndex);\n      self.postMessage({type:'negativity', value, sampleIndex});\n    } else throw new Error('Unknown worker request.');\n  } catch (error) {\n    self.postMessage({type:'error', message:String(error.message || error)});\n  }\n};\n","presets":[{"N":1,"nc":20,"drive":0.73,"det":0,"omega":[0.724],"eta":[0.54],"nbar":[0.8],"cycles":13,"steps":261,"spin":1},{"N":2,"nc":20,"drive":0.95,"det":0,"omega":[0.707,1.2245599209511961],"eta":[0.38183766184073564,0.29013388159235637],"nbar":[0.3,1.0],"cycles":13,"steps":261,"spin":1},{"N":3,"nc":6,"drive":1.28,"det":0,"omega":[0.707,1.2245599209511961,1.7026814734412306],"eta":[0.31176914536239797,0.29013388159235637,0.14205650849031456],"nbar":[0.6,1.1,0.9],"cycles":13,"steps":261,"spin":1}],"engineVersion":"sha256:7aa9602ddd2171687a551ed5512067d59148a90a03e305ae7881d31b386d59b3","stub":false}</script>
+<script>(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const bundle = JSON.parse($('bundle').textContent);
+  const defaults = [16, 10, 6], maxima = [20, 20, 6];
+  const colors = ['#155f9c', '#9d367c', '#3c7422'];
+  let worker = null, result = null, runConfig = null;
+  const fmt = x => Number(x).toPrecision(4);
+  const number = id => Number($(id).value);
+  function numeric(id, label, value, min, max, step = 'any') {
+    const wrap = document.createElement('label'); wrap.textContent = label;
+    const input = document.createElement('input');
+    Object.assign(input, {id, type:'number', value, step, required:true});
+    if (min !== undefined) input.min = min;
+    if (max !== undefined) input.max = max;
+    wrap.append(input); return wrap;
+  }
+  for (let i = 0; i < 3; i++) {
+    const div = document.createElement('div'); div.className = 'stage';
+    const heading = document.createElement('h3'); heading.textContent = `Stage ${i + 1}`;
+    div.append(heading, numeric(`det-${i}`, 'Detuning (MHz)', 0), numeric(`duration-${i}`, 'Duration (µs)', 5, 0.000001));
+    $('stages').append(div);
+  }
+  function modeFields(j, type, nbar) {
+    const target = $(`mode-fields-${j}`); target.replaceChildren();
+    if (type === 'thermal') target.append(numeric(`nbar-${j}`, 'Mean occupation', nbar, 0));
+    if (type === 'fock') target.append(numeric(`fock-${j}`, 'Fock n', 0, 0, number('cutoff') - 1, '1'));
+    if (type === 'coherent') target.append(numeric(`abs-${j}`, 'Amplitude |α|', 0, 0), numeric(`arg-${j}`, 'Phase arg α (rad)', 0));
+  }
+  function preset() {
+    const N = number('ions'), p = bundle.presets[N - 1];
+    Object.assign($('cutoff'), {value:defaults[N - 1], min:defaults[N - 1], max:maxima[N - 1]});
+    $('preset-details').textContent = `Preset: drive ${p.drive}; ω (MHz) [${p.omega.join(', ')}]; η [${p.eta.join(', ')}]. Default cutoff ${defaults[N - 1]}, maximum ${maxima[N - 1]}.`;
+    $('modes').replaceChildren();
+    for (let j = 0; j < N; j++) {
+      const box = document.createElement('div'); box.className = 'mode';
+      const label = document.createElement('label'); label.textContent = `Mode ${j + 1} state`;
+      const select = document.createElement('select'); select.id = `mode-${j}`;
+      for (const type of ['thermal', 'fock', 'coherent']) {
+        const option = document.createElement('option'); option.value = type; option.textContent = type; select.append(option);
+      }
+      const fields = document.createElement('div'); fields.id = `mode-fields-${j}`;
+      label.append(select); box.append(label, fields); $('modes').append(box);
+      select.onchange = () => modeFields(j, select.value, p.nbar[j]);
+      modeFields(j, 'thermal', p.nbar[j]);
+    }
+  }
+  function config() {
+    const N = number('ions'), p = bundle.presets[N - 1];
+    return {N, nc:number('cutoff'), omega:p.omega.slice(), eta:p.eta.slice(), drive:p.drive,
+      stages:Array.from({length:3}, (_, i) => ({det:number(`det-${i}`), duration:number(`duration-${i}`)})),
+      spin:{theta:number('theta'), phi:number('phi')}, samples:number('samples'),
+      modes:Array.from({length:N}, (_, j) => {
+        const type = $(`mode-${j}`).value;
+        if (type === 'thermal') return {type, nbar:number(`nbar-${j}`)};
+        if (type === 'fock') return {type, n:number(`fock-${j}`)};
+        return {type, abs:number(`abs-${j}`), arg:number(`arg-${j}`)};
+      })};
+  }
+  function chosenSpin() {
+    $('spin-state').textContent = `Chosen initial spin: θ = ${$('theta').value}, φ = ${$('phi').value} rad${number('theta') === Math.PI ? ' (DOWN)' : number('theta') === 0 ? ' (UP)' : ''}.`;
+  }
+  function busy(value) {
+    $('run').disabled = value; $('stop').disabled = !value;
+    $('download').disabled = value || !result;
+    $('negativity').disabled = value || !result || !worker;
+    $('neg-time').disabled = value || !result || !worker;
+  }
+  function terminate() { if (worker) worker.terminate(); worker = null; }
+  function error(message) { terminate(); busy(false); $('status').textContent = `Error: ${message}`; }
+  function createWorker() {
+    const url = URL.createObjectURL(new Blob([bundle.worker], {type:'text/javascript'}));
+    try { return new Worker(url); } finally { URL.revokeObjectURL(url); }
+  }
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function svgNode(name, attrs, text) {
+    const el = document.createElementNS(svgNS, name);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function niceStep(span) {
+    const raw = span / 4, power = 10 ** Math.floor(Math.log10(raw || 1));
+    return [1, 2, 2.5, 5, 10].find(v => v * power >= raw) * power;
+  }
+  const tick = value => String(Number(value.toPrecision(10)));
+  function plot(id, curves, label) {
+    const width = $(id).getBoundingClientRect().width;
+    if (!width) return;
+    const svg = svgNode('svg', {viewBox:`0 0 ${width} 210`, width, height:210, role:'img', 'aria-label':label});
+    const start = result.t[0], end = result.t[result.t.length - 1];
+    const low = id === 'spin-plot' ? -1 : 0;
+    let high = 1, step = id === 'spin-plot' ? .5 : .25;
+    if (id === 'occupation-plot') {
+      let peak = 0;
+      for (const curve of curves) for (const v of curve.values) if (Number.isFinite(v)) peak = Math.max(peak, v);
+      step = niceStep(peak || 1); high = Math.max(step, Math.ceil(peak / step) * step);
+    }
+    const right = width - 20;
+    const x = t => 48 + (t - start) / (end - start || 1) * (right - 48);
+    const y = v => 166 - (v - low) / (high - low) * 143;
+    for (let i = 0; i <= Math.round((high - low) / step); i++) {
+      const value = low + step * i, yy = y(value);
+      svg.append(svgNode('line', {x1:48, x2:right, y1:yy, y2:yy, stroke:'#dce3e7'}),
+        svgNode('text', {x:44, y:yy + 4, 'text-anchor':'end', 'font-size':11}, tick(value)));
+    }
+    const timeStep = niceStep(end - start);
+    for (let i = Math.ceil(start / timeStep); i * timeStep <= end; i++) {
+      const t = i * timeStep;
+      svg.append(svgNode('text', {x:x(t), y:184, 'text-anchor':'middle', 'font-size':11}, tick(t)));
+    }
+    let boundary = 0;
+    runConfig.stages.forEach((stage, i) => {
+      svg.append(svgNode('text', {x:x(boundary + stage.duration / 2), y:13, 'text-anchor':'middle', 'font-size':11}, `Stage ${i + 1}`));
+      boundary += stage.duration;
+      if (i < 2) svg.append(svgNode('line', {class:'stage-boundary', x1:x(boundary), x2:x(boundary), y1:19, y2:166, stroke:'#526570', 'stroke-dasharray':'4 3'}));
+    });
+    curves.forEach((curve, i) => {
+      const points = []; let pen = false;
+      curve.values.forEach((v, j) => {
+        if (!Number.isFinite(v)) {pen = false; return;}
+        points.push(`${pen ? 'L' : 'M'}${x(result.t[j]).toFixed(2)},${y(v).toFixed(2)}`); pen = true;
+      });
+      svg.append(svgNode('path', {d:points.join(' '), fill:'none', stroke:colors[i], 'stroke-width':1.8}));
+    });
+    svg.append(svgNode('text', {x:(48 + right) / 2, y:205, 'text-anchor':'middle', 'font-size':12}, 'Time (µs)'));
+    $(id).replaceChildren(svg);
+  }
+  function flags(id, curves) {
+    $(id).replaceChildren();
+    curves.forEach((curve, i) => {
+      const flag = result.flags[curve.key];
+      const checked = runConfig.nc >= 3 && flag && Number.isFinite(flag.diff) && ['green','amber','red'].includes(flag.level);
+      const span = document.createElement('span'); span.className = `flag ${checked ? flag.level : 'red'}`;
+      span.textContent = `${curve.label}: ${checked ? `${flag.level}, cutoff change ${fmt(flag.diff)}` : 'red, not checked'}`;
+      span.style.borderLeft = `5px solid ${colors[i]}`; $(id).append(span);
+    });
+  }
+  function draw(resize = false) {
+    const windowText = `${fmt(result.t[0])}–${fmt(result.t[result.t.length - 1])} µs`;
+    $('window').textContent = `Common time window: ${windowText}; ${result.t.length} sampled times.`;
+    const modes = runConfig.modes.map((m, j) => `mode ${j + 1}: ${m.type === 'thermal' ? `thermal, mean occupation ${fmt(m.nbar)}` : m.type === 'fock' ? `Fock state ${m.n}` : `coherent, amplitude ${fmt(m.abs)}, phase ${fmt(m.arg)} rad`}`).join('; ');
+    $('run-state').textContent = `Displayed run: ${runConfig.N} ion(s), nc = ${runConfig.nc}; initial spin θ = ${runConfig.spin.theta}, φ = ${runConfig.spin.phi} rad; ${modes}.`;
+    const retained = document.createElement('span');
+    retained.className = `flag ${['green','amber','red'].includes(result.retained.level) ? result.retained.level : 'red'}`;
+    retained.textContent = `Retained population: ${fmt(result.retained.value)} (${result.retained.level}). Amber below 0.99; red below 0.95.`;
+    $('retained').replaceChildren(retained);
+    const spin = ['sx','sy','sz'].map(key => ({key, label:key, values:result[key]}));
+    const occupations = result.occupation.map((values, j) => ({key:`occupation.${j}`, label:`mode ${j + 1}`, values}));
+    const entropy = [{key:'spinEntropy', label:'entropy', values:result.spinEntropy}];
+    $('entropy-title').textContent = result.pure ? 'Spin entropy / entanglement (bits)' : 'Spin entropy (bits)';
+    for (const [name, curves] of [['spin',spin], ['occupation',occupations], ['entropy',entropy]]) {
+      plot(`${name}-plot`, curves, name === 'entropy' ? $('entropy-title').textContent : name); flags(`${name}-flags`, curves);
+    }
+    for (const key of ['x','y','z']) {
+      const curves = [{key:`distance.${key}`, label:`D${key}`, values:result.distance[key]}];
+      plot(`distance-${key}-plot`, curves, `Trace distance +${key} / −${key}`); flags(`distance-${key}-flags`, curves);
+      $(`backflow-${key}`).textContent = `Summed increases: ${fmt(result.backflow[key])} on ${windowText} (lower bound).`;
+    }
+    $('bound').textContent = `Largest pairwise sum: ${fmt(Math.max(result.backflow.x,result.backflow.y,result.backflow.z))}; lower bound on ${windowText}.`;
+    if (resize) return;
+    $('neg-time').replaceChildren();
+    result.t.forEach((t, i) => {const option = document.createElement('option'); option.value = i; option.textContent = `${fmt(t)} µs (sample ${i})`; $('neg-time').append(option);});
+    $('neg-time').value = String(result.t.length - 1);
+  }
+  new ResizeObserver(() => {if (result) draw(true);}).observe($('spin-plot'));
+  $('parameters').onsubmit = event => {
+    event.preventDefault(); if (!$('parameters').reportValidity()) return;
+    terminate(); result = null; runConfig = config(); busy(true);
+    $('progress').value = 0; $('status').textContent = 'Running in a worker…';
+    document.querySelectorAll('.plot,.flags').forEach(el => el.replaceChildren());
+    for (const id of ['retained','window','run-state','backflow-x','backflow-y','backflow-z','bound']) $(id).textContent = '';
+    $('neg-value').textContent = 'Spin | all modes; calculated only on request.';
+    $('entropy-title').textContent = 'Spin entropy (bits)';
+    try {
+      worker = createWorker();
+      const current = worker;
+      worker.onerror = event => {if (worker === current) error(event.message || 'Worker failed.');};
+      worker.onmessage = event => {
+        if (worker !== current) return;
+        const data = event.data;
+        try {
+          if (data.type === 'progress') $('progress').value = Math.max(0, Math.min(1, data.fraction));
+          if (data.type === 'result') {
+            result = data.result; draw(); $('progress').value = 1; busy(false);
+            $('status').textContent = bundle.stub ? 'Development run complete — made-up stub data.' : 'Run complete.';
+          }
+          if (data.type === 'negativity') {
+            $('neg-value').textContent = `Logarithmic negativity at ${fmt(result.t[data.sampleIndex])} µs: ${fmt(data.value)}.`;
+            busy(false); $('status').textContent = 'Negativity complete.';
+          }
+          if (data.type === 'error') error(data.message);
+        } catch (e) { error(e.message); }
+      };
+      worker.postMessage({type:'run', config:runConfig});
+    } catch (e) { error(e.message); }
+  };
+  $('stop').onclick = () => {terminate(); busy(false); $('status').textContent = 'Stopped. Worker terminated.';};
+  $('negativity').onclick = () => {
+    if (!result || !worker) return;
+    busy(true); $('status').textContent = 'Calculating negativity in a worker…';
+    worker.postMessage({type:'negativity', sampleIndex:number('neg-time')});
+  };
+  $('ions').onchange = preset;
+  $('cutoff').onchange = () => {for (let j = 0; j < number('ions'); j++) if ($(`fock-${j}`)) $(`fock-${j}`).max = number('cutoff') - 1;};
+  $('theta').oninput = chosenSpin; $('phi').oninput = chosenSpin;
+  $('build-warning').hidden = !bundle.stub;
+  preset(); chosenSpin();
+  // Record export is independent of the numerical engine.
+  $('download').onclick = async () => {
+    if (!result) return;
+    const snapshot = JSON.parse(JSON.stringify(result, (_, value) => ArrayBuffer.isView(value) ? Array.from(value) : value));
+    const snapshotConfig = runConfig;
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(snapshot)));
+      const record = {config:snapshotConfig, result:snapshot, engineVersion:bundle.engineVersion,
+        resultSha256:Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')};
+      const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2) + '\n'], {type:'application/json'}));
+      const link = document.createElement('a'); link.href = url; link.download = 'spin-phonon-run.json';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $('record-status').textContent = 'Run record download requested.';
+    } catch (e) { $('record-status').textContent = `Download unavailable: ${e.message}`; }
+  };
+})();
+</script>
+</body></html>

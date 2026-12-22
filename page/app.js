@@ -1,0 +1,225 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const bundle = JSON.parse($('bundle').textContent);
+  const defaults = [16, 10, 6], maxima = [20, 20, 6];
+  const colors = ['#155f9c', '#9d367c', '#3c7422'];
+  let worker = null, result = null, runConfig = null;
+  const fmt = x => Number(x).toPrecision(4);
+  const number = id => Number($(id).value);
+  function numeric(id, label, value, min, max, step = 'any') {
+    const wrap = document.createElement('label'); wrap.textContent = label;
+    const input = document.createElement('input');
+    Object.assign(input, {id, type:'number', value, step, required:true});
+    if (min !== undefined) input.min = min;
+    if (max !== undefined) input.max = max;
+    wrap.append(input); return wrap;
+  }
+  for (let i = 0; i < 3; i++) {
+    const div = document.createElement('div'); div.className = 'stage';
+    const heading = document.createElement('h3'); heading.textContent = `Stage ${i + 1}`;
+    div.append(heading, numeric(`det-${i}`, 'Detuning (MHz)', 0), numeric(`duration-${i}`, 'Duration (µs)', 5, 0.000001));
+    $('stages').append(div);
+  }
+  function modeFields(j, type, nbar) {
+    const target = $(`mode-fields-${j}`); target.replaceChildren();
+    if (type === 'thermal') target.append(numeric(`nbar-${j}`, 'Mean occupation', nbar, 0));
+    if (type === 'fock') target.append(numeric(`fock-${j}`, 'Fock n', 0, 0, number('cutoff') - 1, '1'));
+    if (type === 'coherent') target.append(numeric(`abs-${j}`, 'Amplitude |α|', 0, 0), numeric(`arg-${j}`, 'Phase arg α (rad)', 0));
+  }
+  function preset() {
+    const N = number('ions'), p = bundle.presets[N - 1];
+    Object.assign($('cutoff'), {value:defaults[N - 1], min:defaults[N - 1], max:maxima[N - 1]});
+    $('preset-details').textContent = `Preset: drive ${p.drive}; ω (MHz) [${p.omega.join(', ')}]; η [${p.eta.join(', ')}]. Default cutoff ${defaults[N - 1]}, maximum ${maxima[N - 1]}.`;
+    $('modes').replaceChildren();
+    for (let j = 0; j < N; j++) {
+      const box = document.createElement('div'); box.className = 'mode';
+      const label = document.createElement('label'); label.textContent = `Mode ${j + 1} state`;
+      const select = document.createElement('select'); select.id = `mode-${j}`;
+      for (const type of ['thermal', 'fock', 'coherent']) {
+        const option = document.createElement('option'); option.value = type; option.textContent = type; select.append(option);
+      }
+      const fields = document.createElement('div'); fields.id = `mode-fields-${j}`;
+      label.append(select); box.append(label, fields); $('modes').append(box);
+      select.onchange = () => modeFields(j, select.value, p.nbar[j]);
+      modeFields(j, 'thermal', p.nbar[j]);
+    }
+  }
+  function config() {
+    const N = number('ions'), p = bundle.presets[N - 1];
+    return {N, nc:number('cutoff'), omega:p.omega.slice(), eta:p.eta.slice(), drive:p.drive,
+      stages:Array.from({length:3}, (_, i) => ({det:number(`det-${i}`), duration:number(`duration-${i}`)})),
+      spin:{theta:number('theta'), phi:number('phi')}, samples:number('samples'),
+      modes:Array.from({length:N}, (_, j) => {
+        const type = $(`mode-${j}`).value;
+        if (type === 'thermal') return {type, nbar:number(`nbar-${j}`)};
+        if (type === 'fock') return {type, n:number(`fock-${j}`)};
+        return {type, abs:number(`abs-${j}`), arg:number(`arg-${j}`)};
+      })};
+  }
+  function chosenSpin() {
+    $('spin-state').textContent = `Chosen initial spin: θ = ${$('theta').value}, φ = ${$('phi').value} rad${number('theta') === Math.PI ? ' (DOWN)' : number('theta') === 0 ? ' (UP)' : ''}.`;
+  }
+  function busy(value) {
+    $('run').disabled = value; $('stop').disabled = !value;
+    $('download').disabled = value || !result;
+    $('negativity').disabled = value || !result || !worker;
+    $('neg-time').disabled = value || !result || !worker;
+  }
+  function terminate() { if (worker) worker.terminate(); worker = null; }
+  function error(message) { terminate(); busy(false); $('status').textContent = `Error: ${message}`; }
+  function createWorker() {
+    const url = URL.createObjectURL(new Blob([bundle.worker], {type:'text/javascript'}));
+    try { return new Worker(url); } finally { URL.revokeObjectURL(url); }
+  }
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function svgNode(name, attrs, text) {
+    const el = document.createElementNS(svgNS, name);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function niceStep(span) {
+    const raw = span / 4, power = 10 ** Math.floor(Math.log10(raw || 1));
+    return [1, 2, 2.5, 5, 10].find(v => v * power >= raw) * power;
+  }
+  const tick = value => String(Number(value.toPrecision(10)));
+  function plot(id, curves, label) {
+    const width = $(id).getBoundingClientRect().width;
+    if (!width) return;
+    const svg = svgNode('svg', {viewBox:`0 0 ${width} 210`, width, height:210, role:'img', 'aria-label':label});
+    const start = result.t[0], end = result.t[result.t.length - 1];
+    const low = id === 'spin-plot' ? -1 : 0;
+    let high = 1, step = id === 'spin-plot' ? .5 : .25;
+    if (id === 'occupation-plot') {
+      let peak = 0;
+      for (const curve of curves) for (const v of curve.values) if (Number.isFinite(v)) peak = Math.max(peak, v);
+      step = niceStep(peak || 1); high = Math.max(step, Math.ceil(peak / step) * step);
+    }
+    const right = width - 20;
+    const x = t => 48 + (t - start) / (end - start || 1) * (right - 48);
+    const y = v => 166 - (v - low) / (high - low) * 143;
+    for (let i = 0; i <= Math.round((high - low) / step); i++) {
+      const value = low + step * i, yy = y(value);
+      svg.append(svgNode('line', {x1:48, x2:right, y1:yy, y2:yy, stroke:'#dce3e7'}),
+        svgNode('text', {x:44, y:yy + 4, 'text-anchor':'end', 'font-size':11}, tick(value)));
+    }
+    const timeStep = niceStep(end - start);
+    for (let i = Math.ceil(start / timeStep); i * timeStep <= end; i++) {
+      const t = i * timeStep;
+      svg.append(svgNode('text', {x:x(t), y:184, 'text-anchor':'middle', 'font-size':11}, tick(t)));
+    }
+    let boundary = 0;
+    runConfig.stages.forEach((stage, i) => {
+      svg.append(svgNode('text', {x:x(boundary + stage.duration / 2), y:13, 'text-anchor':'middle', 'font-size':11}, `Stage ${i + 1}`));
+      boundary += stage.duration;
+      if (i < 2) svg.append(svgNode('line', {class:'stage-boundary', x1:x(boundary), x2:x(boundary), y1:19, y2:166, stroke:'#526570', 'stroke-dasharray':'4 3'}));
+    });
+    curves.forEach((curve, i) => {
+      const points = []; let pen = false;
+      curve.values.forEach((v, j) => {
+        if (!Number.isFinite(v)) {pen = false; return;}
+        points.push(`${pen ? 'L' : 'M'}${x(result.t[j]).toFixed(2)},${y(v).toFixed(2)}`); pen = true;
+      });
+      svg.append(svgNode('path', {d:points.join(' '), fill:'none', stroke:colors[i], 'stroke-width':1.8}));
+    });
+    svg.append(svgNode('text', {x:(48 + right) / 2, y:205, 'text-anchor':'middle', 'font-size':12}, 'Time (µs)'));
+    $(id).replaceChildren(svg);
+  }
+  function flags(id, curves) {
+    $(id).replaceChildren();
+    curves.forEach((curve, i) => {
+      const flag = result.flags[curve.key];
+      const checked = runConfig.nc >= 3 && flag && Number.isFinite(flag.diff) && ['green','amber','red'].includes(flag.level);
+      const span = document.createElement('span'); span.className = `flag ${checked ? flag.level : 'red'}`;
+      span.textContent = `${curve.label}: ${checked ? `${flag.level}, cutoff change ${fmt(flag.diff)}` : 'red, not checked'}`;
+      span.style.borderLeft = `5px solid ${colors[i]}`; $(id).append(span);
+    });
+  }
+  function draw(resize = false) {
+    const windowText = `${fmt(result.t[0])}–${fmt(result.t[result.t.length - 1])} µs`;
+    $('window').textContent = `Common time window: ${windowText}; ${result.t.length} sampled times.`;
+    const modes = runConfig.modes.map((m, j) => `mode ${j + 1}: ${m.type === 'thermal' ? `thermal, mean occupation ${fmt(m.nbar)}` : m.type === 'fock' ? `Fock state ${m.n}` : `coherent, amplitude ${fmt(m.abs)}, phase ${fmt(m.arg)} rad`}`).join('; ');
+    $('run-state').textContent = `Displayed run: ${runConfig.N} ion(s), nc = ${runConfig.nc}; initial spin θ = ${runConfig.spin.theta}, φ = ${runConfig.spin.phi} rad; ${modes}.`;
+    const retained = document.createElement('span');
+    retained.className = `flag ${['green','amber','red'].includes(result.retained.level) ? result.retained.level : 'red'}`;
+    retained.textContent = `Retained population: ${fmt(result.retained.value)} (${result.retained.level}). Amber below 0.99; red below 0.95.`;
+    $('retained').replaceChildren(retained);
+    const spin = ['sx','sy','sz'].map(key => ({key, label:key, values:result[key]}));
+    const occupations = result.occupation.map((values, j) => ({key:`occupation.${j}`, label:`mode ${j + 1}`, values}));
+    const entropy = [{key:'spinEntropy', label:'entropy', values:result.spinEntropy}];
+    $('entropy-title').textContent = result.pure ? 'Spin entropy / entanglement (bits)' : 'Spin entropy (bits)';
+    for (const [name, curves] of [['spin',spin], ['occupation',occupations], ['entropy',entropy]]) {
+      plot(`${name}-plot`, curves, name === 'entropy' ? $('entropy-title').textContent : name); flags(`${name}-flags`, curves);
+    }
+    for (const key of ['x','y','z']) {
+      const curves = [{key:`distance.${key}`, label:`D${key}`, values:result.distance[key]}];
+      plot(`distance-${key}-plot`, curves, `Trace distance +${key} / −${key}`); flags(`distance-${key}-flags`, curves);
+      $(`backflow-${key}`).textContent = `Summed increases: ${fmt(result.backflow[key])} on ${windowText} (lower bound).`;
+    }
+    $('bound').textContent = `Largest pairwise sum: ${fmt(Math.max(result.backflow.x,result.backflow.y,result.backflow.z))}; lower bound on ${windowText}.`;
+    if (resize) return;
+    $('neg-time').replaceChildren();
+    result.t.forEach((t, i) => {const option = document.createElement('option'); option.value = i; option.textContent = `${fmt(t)} µs (sample ${i})`; $('neg-time').append(option);});
+    $('neg-time').value = String(result.t.length - 1);
+  }
+  new ResizeObserver(() => {if (result) draw(true);}).observe($('spin-plot'));
+  $('parameters').onsubmit = event => {
+    event.preventDefault(); if (!$('parameters').reportValidity()) return;
+    terminate(); result = null; runConfig = config(); busy(true);
+    $('progress').value = 0; $('status').textContent = 'Running in a worker…';
+    document.querySelectorAll('.plot,.flags').forEach(el => el.replaceChildren());
+    for (const id of ['retained','window','run-state','backflow-x','backflow-y','backflow-z','bound']) $(id).textContent = '';
+    $('neg-value').textContent = 'Spin | all modes; calculated only on request.';
+    $('entropy-title').textContent = 'Spin entropy (bits)';
+    try {
+      worker = createWorker();
+      const current = worker;
+      worker.onerror = event => {if (worker === current) error(event.message || 'Worker failed.');};
+      worker.onmessage = event => {
+        if (worker !== current) return;
+        const data = event.data;
+        try {
+          if (data.type === 'progress') $('progress').value = Math.max(0, Math.min(1, data.fraction));
+          if (data.type === 'result') {
+            result = data.result; draw(); $('progress').value = 1; busy(false);
+            $('status').textContent = bundle.stub ? 'Development run complete — made-up stub data.' : 'Run complete.';
+          }
+          if (data.type === 'negativity') {
+            $('neg-value').textContent = `Logarithmic negativity at ${fmt(result.t[data.sampleIndex])} µs: ${fmt(data.value)}.`;
+            busy(false); $('status').textContent = 'Negativity complete.';
+          }
+          if (data.type === 'error') error(data.message);
+        } catch (e) { error(e.message); }
+      };
+      worker.postMessage({type:'run', config:runConfig});
+    } catch (e) { error(e.message); }
+  };
+  $('stop').onclick = () => {terminate(); busy(false); $('status').textContent = 'Stopped. Worker terminated.';};
+  $('negativity').onclick = () => {
+    if (!result || !worker) return;
+    busy(true); $('status').textContent = 'Calculating negativity in a worker…';
+    worker.postMessage({type:'negativity', sampleIndex:number('neg-time')});
+  };
+  $('ions').onchange = preset;
+  $('cutoff').onchange = () => {for (let j = 0; j < number('ions'); j++) if ($(`fock-${j}`)) $(`fock-${j}`).max = number('cutoff') - 1;};
+  $('theta').oninput = chosenSpin; $('phi').oninput = chosenSpin;
+  $('build-warning').hidden = !bundle.stub;
+  preset(); chosenSpin();
+  // Record export is independent of the numerical engine.
+  $('download').onclick = async () => {
+    if (!result) return;
+    const snapshot = JSON.parse(JSON.stringify(result, (_, value) => ArrayBuffer.isView(value) ? Array.from(value) : value));
+    const snapshotConfig = runConfig;
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(snapshot)));
+      const record = {config:snapshotConfig, result:snapshot, engineVersion:bundle.engineVersion,
+        resultSha256:Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')};
+      const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2) + '\n'], {type:'application/json'}));
+      const link = document.createElement('a'); link.href = url; link.download = 'spin-phonon-run.json';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $('record-status').textContent = 'Run record download requested.';
+    } catch (e) { $('record-status').textContent = `Download unavailable: ${e.message}`; }
+  };
+})();

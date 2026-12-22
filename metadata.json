@@ -1,0 +1,26 @@
+{
+  "name": "offline-spin-phonon-lab",
+  "source_repository": "https://github.com/uwarring82/clos-prl-2016-sandbox",
+  "source_commit": "099835436740b133afcdbc36ff093828436f3f5c",
+  "authorship": "AI-authored additions by OpenAI Codex",
+  "paper_reproduction": false,
+  "paper_reference": "Clos et al., Phys. Rev. Lett. 117, 170401 (2016)",
+  "offline": true,
+  "default_cutoffs": {
+    "1": 16,
+    "2": 10,
+    "3": 6
+  },
+  "cutoff_inclusive": true,
+  "review_status": "exploratory, not reviewed by a person",
+  "licenses": {
+    "code": "MIT",
+    "text_and_figures": "CC BY 4.0"
+  },
+  "paper_doi": "https://doi.org/10.1103/PhysRevLett.117.170401",
+  "maximum_cutoffs": {
+    "1": 20,
+    "2": 20,
+    "3": 6
+  }
+}

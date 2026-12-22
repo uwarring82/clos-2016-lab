@@ -1,0 +1,574 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spin\u2013phonon run record",
+  "type": "object",
+  "properties": {
+    "config": {
+      "type": "object",
+      "properties": {
+        "N": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "nc": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "omega": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "eta": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "drive": {
+          "type": "number"
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "det": {
+                "type": "number"
+              },
+              "duration": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "det",
+              "duration"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "spin": {
+          "type": "object",
+          "properties": {
+            "theta": {
+              "type": "number"
+            },
+            "phi": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "theta",
+            "phi"
+          ],
+          "additionalProperties": false
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "thermal"
+                  },
+                  "nbar": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "type",
+                  "nbar"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "fock"
+                  },
+                  "n": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "type",
+                  "n"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "coherent"
+                  },
+                  "abs": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "arg": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "type",
+                  "abs",
+                  "arg"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 4
+        }
+      },
+      "required": [
+        "N",
+        "nc",
+        "omega",
+        "eta",
+        "drive",
+        "stages",
+        "spin",
+        "modes",
+        "samples"
+      ],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "sx": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "sy": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "sz": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "spinEntropy": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "norm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "stageEnergy": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "stage": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "minItems": 1
+        },
+        "occupation": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 1
+          },
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "pure": {
+          "type": "boolean"
+        },
+        "distance": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "y": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "z": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "backflow": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "retained": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "level": {
+              "enum": [
+                "green",
+                "amber",
+                "red"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "level"
+          ],
+          "additionalProperties": false
+        },
+        "flags": {
+          "type": "object",
+          "properties": {
+            "sx": {
+              "type": "object",
+              "properties": {
+                "diff": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "level": {
+                  "enum": [
+                    "green",
+                    "amber",
+                    "red"
+                  ]
+                },
+                "reason": {
+                  "const": "not checked"
+                }
+              },
+              "required": [
+                "diff",
+                "level"
+              ],
+              "additionalProperties": false
+            },
+            "sy": {
+              "type": "object",
+              "properties": {
+                "diff": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "level": {
+                  "enum": [
+                    "green",
+                    "amber",
+                    "red"
+                  ]
+                },
+                "reason": {
+                  "const": "not checked"
+                }
+              },
+              "required": [
+                "diff",
+                "level"
+              ],
+              "additionalProperties": false
+            },
+            "sz": {
+              "type": "object",
+              "properties": {
+                "diff": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "level": {
+                  "enum": [
+                    "green",
+                    "amber",
+                    "red"
+                  ]
+                },
+                "reason": {
+                  "const": "not checked"
+                }
+              },
+              "required": [
+                "diff",
+                "level"
+              ],
+              "additionalProperties": false
+            },
+            "spinEntropy": {
+              "type": "object",
+              "properties": {
+                "diff": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "level": {
+                  "enum": [
+                    "green",
+                    "amber",
+                    "red"
+                  ]
+                },
+                "reason": {
+                  "const": "not checked"
+                }
+              },
+              "required": [
+                "diff",
+                "level"
+              ],
+              "additionalProperties": false
+            },
+            "distance.x": {
+              "type": "object",
+              "properties": {
+                "diff": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "level": {
+                  "enum": [
+                    "green",
+                    "amber",
+                    "red"
+                  ]
+                },
+                "reason": {
+                  "const": "not checked"
+                }
+              },
+              "required": [
+                "diff",
+                "level"
+              ],
+              "additionalProperties": false
+            },
+            "distance.y": {
+              "type": "object",
+              "properties": {
+                "diff": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "level": {
+                  "enum": [
+                    "green",
+                    "amber",
+                    "red"
+                  ]
+                },
+                "reason": {
+                  "const": "not checked"
+                }
+              },
+              "required": [
+                "diff",
+                "level"
+              ],
+              "additionalProperties": false
+            },
+            "distance.z": {
+              "type": "object",
+              "properties": {
+                "diff": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "level": {
+                  "enum": [
+                    "green",
+                    "amber",
+                    "red"
+                  ]
+                },
+                "reason": {
+                  "const": "not checked"
+                }
+              },
+              "required": [
+                "diff",
+                "level"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "sx",
+            "sy",
+            "sz",
+            "spinEntropy",
+            "distance.x",
+            "distance.y",
+            "distance.z"
+          ],
+          "additionalProperties": false,
+          "patternProperties": {
+            "^occupation\\.[0-2]$": {
+              "type": "object",
+              "properties": {
+                "diff": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "level": {
+                  "enum": [
+                    "green",
+                    "amber",
+                    "red"
+                  ]
+                },
+                "reason": {
+                  "const": "not checked"
+                }
+              },
+              "required": [
+                "diff",
+                "level"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "required": [
+        "t",
+        "sx",
+        "sy",
+        "sz",
+        "spinEntropy",
+        "norm",
+        "stageEnergy",
+        "stage",
+        "occupation",
+        "pure",
+        "distance",
+        "backflow",
+        "retained",
+        "flags"
+      ],
+      "additionalProperties": false
+    },
+    "engineVersion": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "resultSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "config",
+    "result",
+    "engineVersion",
+    "resultSha256"
+  ],
+  "additionalProperties": false
+}

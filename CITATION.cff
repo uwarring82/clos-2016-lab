@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Exploratory numerical lab, not reviewed by a person. Please cite the paper for the physics and name the commit used."
+title: "Numerical lab for the trapped-ion spin-phonon model of Clos et al. (2016)"
+type: software
+license: MIT
+authors:
+  - given-names: Ulrich
+    family-names: Warring
+    affiliation: "Institute of Physics, University of Freiburg"
+version: "0.1.0"
+repository-code: "https://github.com/uwarring82/clos-2016-lab"
+references:
+  - type: article
+    title: "Time-Resolved Observation of Thermalization in an Isolated Quantum System"
+    authors:
+      - family-names: Clos
+      - name: "et al."
+    journal: "Physical Review Letters"
+    volume: 117
+    start: 170401
+    year: 2016
+    doi: "10.1103/PhysRevLett.117.170401"

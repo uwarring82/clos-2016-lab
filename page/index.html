@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; child-src blob:; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Spin–phonon numerical lab</title>
+<style>/* PAGE_CSS */</style>
+</head>
+<body>
+<main>
+<header><p class="eyebrow">Small open numerical lab</p><h1>Spin–phonon dynamics</h1>
+<p>Clos et al., <cite>Phys. Rev. Lett. 117, 170401 (2016)</cite> · <a href="https://doi.org/10.1103/PhysRevLett.117.170401" rel="noreferrer">DOI: 10.1103/PhysRevLett.117.170401</a></p>
+<p>exploratory, not reviewed by a person</p><p id="build-warning" class="warning" hidden>Development preview: the engine is a stub with made-up numbers. Do not interpret these curves.</p></header>
+<section aria-labelledby="computed-title"><h2 id="computed-title">What is computed</h2>
+<p>H = sum_j w_j n_j + (wz/2) sz + (Om/2) (s+ D + s- D^dagger), D = product_j exp(i eta_j (a_j + a_j^dagger)).</p>
+<p>Frequencies are in MHz; times are in microseconds. Evolution uses U = exp(-2*pi*i*H*t). Each mode is truncated at nc, with states 0 through nc inclusive. Parameters come from explorer/preset1.json, preset2.json and preset3.json; controls select the cutoff, stages and initial states.</p>
+<p>This is a new calculation; it uses neither the paper's data nor the paper's code.</p>
+<p>The preset parameters are central values published in the paper (Table III of its arXiv version, 1509.07712); the ion chain is approximated with equal masses and the spin on an end ion.</p>
+<p>AI-authored with OpenAI Codex and Claude.</p></section>
+<form id="parameters">
+<fieldset><legend>Parameters</legend><div class="controls">
+<label>Ions <select id="ions"><option>1</option><option>2</option><option>3</option></select></label>
+<label>Cutoff nc <input id="cutoff" type="number" min="16" max="20" step="1" value="16" required></label>
+<label>Samples <input id="samples" type="number" min="4" max="2000" step="1" value="300" required></label>
+</div><p id="preset-details"></p></fieldset>
+<fieldset><legend>Three consecutive stages</legend><div id="stages" class="stages"></div><p>Detuning in MHz; duration in µs. Stage boundaries are marked on every plot.</p></fieldset>
+<fieldset><legend>Initial spin</legend><p>Convention: θ = 0 is UP (+z); θ = π is DOWN (−z). φ is the azimuth. Angles are in radians.</p><div class="controls">
+<label>θ <input id="theta" type="number" min="0" max="3.141592653589793" step="any" value="3.141592653589793" required></label>
+<label>φ <input id="phi" type="number" step="any" value="0" required></label></div><p id="spin-state"></p></fieldset>
+<fieldset><legend>Initial state of each mode</legend><div id="modes" class="controls"></div></fieldset>
+<div class="actions"><button id="run" type="submit">Run</button><span>Three ions take about a minute.</span><button id="stop" type="button" disabled>Stop</button><progress id="progress" max="1" value="0" aria-label="Run progress"></progress></div>
+</form>
+<p id="status" role="status" aria-live="polite">Ready. Choose parameters, then Run.</p>
+<section aria-label="Run quality"><p id="retained">Retained population: awaiting a run.</p><p>Trust flags show how much a curve moves when the cutoff goes from nc-2 (three ions: nc-1) to nc: green &lt; 0.01, amber &lt; 0.05, red otherwise. Occupation differences are relative to max(1, occupation). A flag does not say the curve is right. Below nc = 3: red, not checked.</p><p id="window">Common time window: awaiting a run.</p><p id="run-state"></p></section>
+<div class="columns">
+<section aria-labelledby="closed-title"><h2 id="closed-title">closed system</h2>
+<article class="plot-card"><h3>Spin components</h3><div id="spin-plot" class="plot"></div><div id="spin-flags" class="flags"></div></article>
+<article class="plot-card"><h3>Mode occupations</h3><div id="occupation-plot" class="plot"></div><div id="occupation-flags" class="flags"></div></article>
+<article class="plot-card"><h3 id="entropy-title">Spin entropy (bits)</h3><div id="entropy-plot" class="plot"></div><div id="entropy-flags" class="flags"></div></article>
+<div class="extra"><label>Time for logarithmic negativity <select id="neg-time" disabled><option>Run first</option></select></label><button id="negativity" type="button" disabled>Calculate negativity</button><p id="neg-value" role="status">Spin | all modes; calculated only on request.</p></div>
+</section>
+<section aria-labelledby="open-title"><h2 id="open-title">spin as open system</h2>
+<article class="plot-card"><h3>Trace distance: +x / −x</h3><div id="distance-x-plot" class="plot"></div><div id="distance-x-flags" class="flags"></div><p id="backflow-x"></p></article>
+<article class="plot-card"><h3>Trace distance: +y / −y</h3><div id="distance-y-plot" class="plot"></div><div id="distance-y-flags" class="flags"></div><p id="backflow-y"></p></article>
+<article class="plot-card"><h3>Trace distance: +z / −z</h3><div id="distance-z-plot" class="plot"></div><div id="distance-z-flags" class="flags"></div><p id="backflow-z"></p></article>
+<div class="extra"><p id="bound">Sampled summed increases: awaiting a run.</p><p>The largest of these three pairwise sums is a lower bound of the BLP backflow measure over the displayed time window. It depends on sampling and is not the full measure.</p></div>
+</section></div>
+<section aria-label="Run record"><button id="download" type="button" disabled>Download run record (JSON)</button><p id="record-status" role="status">Includes configuration, result, engine version and SHA-256 of the JSON result. The file is saved only when requested.</p></section>
+<footer><p>GitHub, which hosts this page, logs visitor IP addresses; the page itself sends and stores nothing</p><p>Code: MIT / text and figures: CC BY 4.0.</p></footer>
+</main>
+<script id="bundle" type="application/json">/* PAGE_BUNDLE */</script>
+<script>/* PAGE_JS */</script>
+</body></html>

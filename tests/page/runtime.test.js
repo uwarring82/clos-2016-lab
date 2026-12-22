@@ -1,0 +1,149 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {test} = require('node:test');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const {Worker: Thread} = require('node:worker_threads');
+const {webcrypto, createHash} = require('node:crypto');
+const path = require('node:path');
+const {execFileSync} = require('node:child_process');
+const root = path.resolve(__dirname, '../..');
+const html = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
+const bundle = JSON.parse(html.match(/<script id="bundle" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+const app = fs.readFileSync(path.join(root, 'page/app.js'), 'utf8');
+
+// Small DOM double for controller tests. It does not claim layout or browser coverage.
+function harness(source = bundle.worker) {
+  const elements = new Map(), blobs = new Map(), workers = [], downloads = [];
+  let width = 520, resize;
+  class Element {
+    constructor(tag) {this.tag = tag; this.children = []; this.value = ''; this.style = {}; this.disabled = false; this.textContent = '';}
+    set id(id) {this._id = id; elements.set(id, this);} get id() {return this._id;}
+    append(...children) {this.children.push(...children); if(this.tag === 'select' && !this.value && this.children.length) this.value = this.children[0].value;}
+    replaceChildren(...children) {this.children = children;}
+    setAttribute(k,v) {this[k] = String(v);}
+    reportValidity() {return true;}
+    getBoundingClientRect() {return {width};}
+    click() {if (this.download) downloads.push(blobs.get(this.href));}
+    remove() {}
+  }
+  for (const match of html.matchAll(/<([\w-]+)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
+    const el = new Element(match[1]); el.id = match[3];
+    for (const a of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) el[a[1] === 'class' ? 'className' : a[1]] = a[2];
+  }
+  elements.get('ions').value = '1';
+  elements.get('bundle').textContent = JSON.stringify({...bundle, worker:source});
+  const document = {getElementById:id => elements.get(id), createElement:tag => new Element(tag),
+    createElementNS:(_,tag) => new Element(tag), body:new Element('body'),
+    querySelectorAll:() => [...elements.values()].filter(e => ['plot','flags'].includes(e.className))};
+  class LocalBlob {constructor(parts) {this.text = parts.join('');}}
+  const URL = {createObjectURL:blob => {const id = `blob:${blobs.size}`; blobs.set(id, blob); return id;}, revokeObjectURL:() => {}};
+  class Worker {
+    constructor(url) {
+      this.thread = new Thread(`const {parentPort} = require('node:worker_threads'); const self = {postMessage:m=>parentPort.postMessage(m)};\n${blobs.get(url).text}\nparentPort.on('message', data=>self.onmessage({data}));`, {eval:true});
+      this.thread.on('message', data => this.onmessage?.({data}));
+      this.thread.on('error', error => this.onerror?.(error)); workers.push(this);
+    }
+    postMessage(data) {this.lastMessage = data; this.thread.postMessage(data);}
+    terminate() {this.terminated = true; this.thread.terminate();}
+  }
+  vm.runInNewContext(app, {document, Worker, URL, Blob:LocalBlob, crypto:webcrypto, TextEncoder,
+    ResizeObserver:class {constructor(callback) {resize = callback;} observe() {}},
+    setTimeout:fn => fn(), console});
+  const $ = id => elements.get(id);
+  return {$, workers, downloads, resize:w => {width = w; resize();}, run:() => $('parameters').onsubmit({preventDefault(){}}),
+    close:() => workers.forEach(w=>w.terminate())};
+}
+async function until(predicate, timeout=120000) {
+  const end = Date.now()+timeout;
+  while (!predicate()) {if (Date.now()>end) throw Error('Timed out'); await new Promise(resolve=>setTimeout(resolve,10));}
+}
+
+test('C1/C5/C6: default run, presets, flags, common axes and pure-state labels', async () => {
+  const h = harness();
+  try {
+    for (const N of [1,2,3]) {
+      h.$('ions').value = String(N); h.$('ions').onchange();
+      assert.equal(Number(h.$('cutoff').value), [16,10,6][N-1]);
+      assert.equal(Number(h.$('cutoff').max), [20,20,6][N-1]);
+      h.run(); await until(()=>!h.$('run').disabled);
+      assert.match(h.$('status').textContent, /complete/i);
+      const config = JSON.parse(JSON.stringify(h.workers.at(-1).lastMessage.config));
+      assert.deepEqual(config.omega, bundle.presets[N-1].omega);
+      assert.equal(config.spin.theta, Math.PI);
+      assert.equal(config.modes.length, N);
+      assert.deepEqual(config.modes.map(m=>m.nbar), bundle.presets[N-1].nbar);
+      assert.equal(h.$('entropy-title').textContent, 'Spin entropy (bits)');
+      assert.equal(Number(h.$('neg-time').value), h.$('neg-time').children.length - 1);
+      assert.doesNotMatch(h.$('run-state').textContent, /[{}\[\]]/);
+      const names = ['spin','occupation','entropy','distance-x','distance-y','distance-z'];
+      let reds = 0;
+      for (const name of names) {
+        const svg = h.$(`${name}-plot`).children[0];
+        assert.equal(svg.viewBox, '0 0 520 210');
+        assert.equal(svg.children.filter(e=>e.class === 'stage-boundary').length, 2);
+        const ticks = svg.children.filter(e=>e.tag === 'text' && e['text-anchor'] === 'end').map(e=>Number(e.textContent));
+        assert.equal(ticks[0], name === 'spin' ? -1 : 0);
+        if (name !== 'occupation') assert.equal(ticks.at(-1), 1);
+        else assert.ok(ticks.at(-1) > 0);
+        for (const flag of h.$(`${name}-flags`).children) {assert.match(flag.textContent, /cutoff change|not checked/); if (flag.className.includes('red')) reds++;}
+      }
+      assert.equal(h.$('occupation-flags').children.length, N);
+      if (bundle.stub) assert.ok(reds > 0);
+      assert.match(h.$('bound').textContent, /lower bound on/);
+      h.$('neg-time').value = '7';
+      h.resize(332); // 390px viewport minus page and card padding/borders.
+      assert.equal(h.$('neg-time').value, '7');
+      for (const name of names) {
+        const svg = h.$(`${name}-plot`).children[0];
+        assert.equal(svg.viewBox, '0 0 332 210');
+        for (const text of svg.children.filter(e=>e.tag === 'text')) assert.ok(Number(text['font-size']) >= 10);
+      }
+      h.resize(520);
+    }
+    h.$('ions').value = '1'; h.$('ions').onchange();
+    h.$('mode-0').value = 'fock'; h.$('mode-0').onchange(); h.run();
+    await until(()=>!h.$('run').disabled);
+    assert.match(h.$('entropy-title').textContent, /entanglement/);
+    h.$('neg-time').value = '7'; h.$('negativity').onclick();
+    await until(()=>!h.$('run').disabled);
+    assert.equal(h.workers.at(-1).lastMessage.sampleIndex, 7);
+    assert.match(h.$('neg-value').textContent, /Logarithmic negativity at/);
+    await h.$('download').onclick();
+    const record = JSON.parse(h.downloads[0].text);
+    assert.equal(record.engineVersion, bundle.engineVersion);
+    assert.equal(record.config.modes[0].type, 'fock');
+    assert.equal(record.resultSha256, createHash('sha256').update(JSON.stringify(record.result)).digest('hex'));
+    const validate = value => execFileSync(process.env.PYTHON || 'python3', [path.join(root, 'tools/validate_record.py')], {input:JSON.stringify(value), stdio:['pipe','pipe','pipe']});
+    assert.match(validate(record).toString(), /validates/);
+    const broken = structuredClone(record); broken.result.distance.x[0] = 'invalid';
+    assert.throws(() => validate(broken));
+  } finally {h.close();}
+});
+
+test('C4: busy worker can be terminated; stale messages are ignored; restart works', async () => {
+  const workerAdapter = fs.readFileSync(path.join(root,'page/worker.js'),'utf8');
+  const h = harness(`function run(c,p){p(.1); if(c.N===3) while(true){}; throw Error('controlled failure');} function negativity(){}\n${workerAdapter}`);
+  try {
+    h.$('ions').value = '3'; h.$('ions').onchange(); h.run();
+    await until(()=>h.$('progress').value === .1);
+    const old = h.workers[0], start = Date.now(); h.$('stop').onclick();
+    assert.ok(Date.now()-start < 1000); assert.ok(old.terminated);
+    assert.equal(h.$('run').disabled, false); assert.equal(h.$('stop').disabled, true);
+    old.onmessage({data:{type:'error', message:'stale'}}); assert.match(h.$('status').textContent, /^Stopped/);
+    h.$('ions').value = '1'; h.$('ions').onchange(); h.run();
+    await until(()=>!h.$('run').disabled); assert.match(h.$('status').textContent, /controlled failure/);
+  } finally {h.close();}
+});
+
+test('worker does one run and only computes negativity on request', async () => {
+  const posted=[], calls=[];
+  const self = {postMessage:m=>posted.push(m)};
+  vm.runInNewContext(fs.readFileSync(path.join(root,'page/worker.js'),'utf8'), {self,
+    run:(c,p)=>{calls.push(['run',c]); p(.5); return {pure:false};},
+    negativity:(c,i)=>{calls.push(['negativity',c,i]); return .25;}});
+  await self.onmessage({data:{type:'run',config:{N:2}}});
+  assert.equal(calls.length,1); assert.deepEqual(posted.map(m=>m.type),['progress','result']);
+  await self.onmessage({data:{type:'negativity',sampleIndex:9}});
+  assert.equal(calls[1][2],9); assert.equal(posted.at(-1).value,.25);
+});

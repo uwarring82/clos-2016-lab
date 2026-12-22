@@ -18,7 +18,7 @@
   for (let i = 0; i < 3; i++) {
     const div = document.createElement('div'); div.className = 'stage';
     const heading = document.createElement('h3'); heading.textContent = `Stage ${i + 1}`;
-    div.append(heading, numeric(`det-${i}`, 'Detuning (MHz)', 0), numeric(`duration-${i}`, 'Duration (µs)', 5, 0.000001));
+    div.append(heading, numeric(`det-${i}`, 'Detuning (MHz)', 0), numeric(`duration-${i}`, 'Duration (µs)', (13 / (3 * bundle.presets[0].drive)).toFixed(4), 0.000001));
     $('stages').append(div);
   }
   function modeFields(j, type, nbar) {
@@ -29,6 +29,7 @@
   }
   function preset() {
     const N = number('ions'), p = bundle.presets[N - 1];
+    for (let i = 0; i < 3; i++) $(`duration-${i}`).value = (13 / (3 * p.drive)).toFixed(4);
     Object.assign($('cutoff'), {value:defaults[N - 1], min:defaults[N - 1], max:maxima[N - 1]});
     $('preset-details').textContent = `Preset: drive ${p.drive}; ω (MHz) [${p.omega.join(', ')}]; η [${p.eta.join(', ')}]. Default cutoff ${defaults[N - 1]}, maximum ${maxima[N - 1]}.`;
     $('modes').replaceChildren();

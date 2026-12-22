@@ -6,7 +6,7 @@ Configuration fields:
 - `N`: 1, 2 or 3; `nc`: inclusive mode cutoff (states 0 through nc). Defaults 16, 10, 6; maxima 20, 20, 6.
 - `omega[N]`, `eta[N]`, `drive`: mode frequencies, couplings and drive from explorer/preset{1,2,3}.json.
 - `stages`: exactly three objects with `det` and positive `duration`.
-- `spin: {theta, phi}`: Bloch angles in radians; default theta is pi (down).
+- `spin: {theta, phi}`: Bloch angles in radians; default theta is 0 (UP, sz = +1).
 - `modes[N]`: `{type: "thermal", nbar}`, `{type: "fock", n}` or `{type: "coherent", abs, arg}`.
 - `samples`: uniform time samples, supplemented by stage boundaries.
 

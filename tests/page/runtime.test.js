@@ -62,15 +62,21 @@ async function until(predicate, timeout=120000) {
 test('C1/C5/C6: default run, presets, flags, common axes and pure-state labels', async () => {
   const h = harness();
   try {
+    assert.equal(Number(h.$('duration-0').value), Number((13 / (3 * bundle.presets[0].drive)).toFixed(4)));
     for (const N of [1,2,3]) {
+      h.$('duration-0').value = '0.1234';
       h.$('ions').value = String(N); h.$('ions').onchange();
       assert.equal(Number(h.$('cutoff').value), [16,10,6][N-1]);
       assert.equal(Number(h.$('cutoff').max), [20,20,6][N-1]);
+      for (let i = 0; i < 3; i++) {
+        assert.equal(Number(h.$(`duration-${i}`).value), Number((13 / (3 * bundle.presets[N-1].drive)).toFixed(4)));
+        assert.equal(Number(h.$(`det-${i}`).value), 0);
+      }
       h.run(); await until(()=>!h.$('run').disabled);
       assert.match(h.$('status').textContent, /complete/i);
       const config = JSON.parse(JSON.stringify(h.workers.at(-1).lastMessage.config));
       assert.deepEqual(config.omega, bundle.presets[N-1].omega);
-      assert.equal(config.spin.theta, Math.PI);
+      assert.equal(config.spin.theta, 0);
       assert.equal(config.modes.length, N);
       assert.deepEqual(config.modes.map(m=>m.nbar), bundle.presets[N-1].nbar);
       assert.equal(h.$('entropy-title').textContent, 'Spin entropy (bits)');
@@ -102,9 +108,11 @@ test('C1/C5/C6: default run, presets, flags, common axes and pure-state labels',
       h.resize(520);
     }
     h.$('ions').value = '1'; h.$('ions').onchange();
+    h.$('duration-0').value = '0.1234';
     h.$('mode-0').value = 'fock'; h.$('mode-0').onchange(); h.run();
     await until(()=>!h.$('run').disabled);
     assert.match(h.$('entropy-title').textContent, /entanglement/);
+    assert.equal(h.workers.at(-1).lastMessage.config.stages[0].duration, 0.1234);
     h.$('neg-time').value = '7'; h.$('negativity').onclick();
     await until(()=>!h.$('run').disabled);
     assert.equal(h.workers.at(-1).lastMessage.sampleIndex, 7);

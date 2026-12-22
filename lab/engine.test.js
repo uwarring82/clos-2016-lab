@@ -47,7 +47,7 @@ test('trust flags computed; deliberately small cutoff turns red',()=>{
  for(const f of Object.values(low.flags)){assert.equal(f.level,'red');assert.equal(f.diff,null);assert.equal(f.reason,'not checked');}
 });
 test('progress, default spin, purity, boundaries and invalid inputs',()=>{
- const c=config();delete c.spin;const progress=[],r=run(c,x=>progress.push(x));assert.ok(Math.abs(r.sz[0]+1)<1e-12);assert.equal(r.pure,false);assert.equal(progress.at(-1),1);assert.ok(progress.length>=6);assert.ok(progress.every((x,i)=>x>=0&&x<=1&&(!i||x>=progress[i-1])));assert.ok(r.t.includes(.4)&&r.t.includes(1));assert.equal(r.stage[r.t.indexOf(.4)],1);
+ const c=config();delete c.spin;const progress=[],r=run(c,x=>progress.push(x));assert.ok(Math.abs(r.sz[0]-1)<1e-12);assert.equal(r.pure,false);assert.equal(progress.at(-1),1);assert.ok(progress.length>=6);assert.ok(progress.every((x,i)=>x>=0&&x<=1&&(!i||x>=progress[i-1])));assert.ok(r.t.includes(.4)&&r.t.includes(1));assert.equal(r.stage[r.t.indexOf(.4)],1);
  for(const extra of [{N:4},{nc:0},{samples:1},{eta:[NaN]},{modes:[{type:'fock',n:6}]}])assert.throws(()=>run(config(extra)));
  assert.throws(()=>negativity(c,-1));
 });

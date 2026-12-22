@@ -16,7 +16,8 @@
 <p>H = sum_j w_j n_j + (wz/2) sz + (Om/2) (s+ D + s- D^dagger), D = product_j exp(i eta_j (a_j + a_j^dagger)).</p>
 <p>Frequencies are in MHz; times are in microseconds. Evolution uses U = exp(-2*pi*i*H*t). Each mode is truncated at nc, with states 0 through nc inclusive. Parameters come from explorer/preset1.json, preset2.json and preset3.json; controls select the cutoff, stages and initial states.</p>
 <p>This is a new calculation; it uses neither the paper's data nor the paper's code.</p>
-<p>The preset parameters are central values published in the paper (Table III of its arXiv version, 1509.07712); the ion chain is approximated with equal masses and the spin on an end ion.</p>
+<p>The preset parameters are central values published in the paper (Supplemental Material, Table SIII); the ion chain is approximated with equal masses and the spin on an end ion.</p>
+<p>For three ions nc is at most 6 here, while the paper used nc = 9 to 20, so three-ion results here are less accurate than in the paper.</p>
 <p>AI-authored with OpenAI Codex and Claude.</p></section>
 <form id="parameters">
 <fieldset><legend>Parameters</legend><div class="controls">
@@ -24,9 +25,9 @@
 <label>Cutoff nc <input id="cutoff" type="number" min="16" max="20" step="1" value="16" required></label>
 <label>Samples <input id="samples" type="number" min="4" max="2000" step="1" value="300" required></label>
 </div><p id="preset-details"></p></fieldset>
-<fieldset><legend>Three consecutive stages</legend><div id="stages" class="stages"></div><p>Detuning in MHz; duration in µs. Stage boundaries are marked on every plot.</p></fieldset>
-<fieldset><legend>Initial spin</legend><p>Convention: θ = 0 is UP (+z); θ = π is DOWN (−z). φ is the azimuth. Angles are in radians.</p><div class="controls">
-<label>θ <input id="theta" type="number" min="0" max="3.141592653589793" step="any" value="3.141592653589793" required></label>
+<fieldset><legend>Three consecutive stages</legend><div id="stages" class="stages"></div><p>Detuning in MHz; duration in µs. At load and when the number of ions changes, the three durations are set to add up to 13 tau_S, tau_S = 1/drive (17.8, 13.7 or 10.2 µs). They remain editable. Stage boundaries are marked on every plot.</p></fieldset>
+<fieldset><legend>Initial spin</legend><p>The paper calls the prepared state |↓⟩ (the F = 3 hyperfine state) and also a “pure excited state”; in the convention of this page it is sz = +1, UP.</p><p>Convention: θ = 0 is UP (+z); θ = π is DOWN (−z). φ is the azimuth. Angles are in radians.</p><div class="controls">
+<label>θ <input id="theta" type="number" min="0" max="3.141592653589793" step="any" value="0" required></label>
 <label>φ <input id="phi" type="number" step="any" value="0" required></label></div><p id="spin-state"></p></fieldset>
 <fieldset><legend>Initial state of each mode</legend><div id="modes" class="controls"></div></fieldset>
 <div class="actions"><button id="run" type="submit">Run</button><span>Three ions take about a minute.</span><button id="stop" type="button" disabled>Stop</button><progress id="progress" max="1" value="0" aria-label="Run progress"></progress></div>

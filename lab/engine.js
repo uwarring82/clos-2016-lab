@@ -6,7 +6,7 @@ if (typeof module !== 'undefined') {
 }
 const labZeros=n=>new Float64Array(n);
 function labConfig(input){
-  const c={...input,nc:input.nc??[0,16,10,6][input.N],spin:input.spin??{theta:Math.PI,phi:0},samples:input.samples??300};
+  const c={...input,nc:input.nc??[0,16,10,6][input.N],spin:input.spin??{theta:0,phi:0},samples:input.samples??300};
   const f=Number.isFinite;
   if(![1,2,3].includes(c.N)||!Number.isInteger(c.nc)||c.nc<1||c.nc>[0,20,20,6][c.N]||!f(c.drive)||!Number.isInteger(c.samples)||c.samples<2||c.samples>2001||!f(c.spin.theta)||!f(c.spin.phi)||!Array.isArray(c.stages)||c.stages.length!==3||c.stages.some(s=>!f(s.det)||!f(s.duration)||s.duration<=0)||[c.omega,c.eta,c.modes].some(a=>!Array.isArray(a)||a.length!==c.N)||c.omega.some(x=>!f(x)||x<=0)||c.eta.some(x=>!f(x)))throw Error('Invalid config');
   for(const m of c.modes)if(m.type==='thermal'?!f(m.nbar)||m.nbar<0:m.type==='fock'?!Number.isInteger(m.n)||m.n<0||m.n>c.nc:m.type==='coherent'?!f(m.abs)||m.abs<0||!f(m.arg):true)throw Error('Invalid mode');

@@ -28,7 +28,7 @@ def environment(c):
 def reference(c,times,spin=None,reset=False):
     q=c['nc']+1; d=q**c['N']; env=environment(c)
     if spin is None:
-        s=c.get('spin',{'theta':np.pi,'phi':0})
+        s=c.get('spin',{'theta':0,'phi':0})
         v=np.array([np.cos(s['theta']/2),np.sin(s['theta']/2)*np.exp(1j*s['phi'])])
         spin=np.outer(v,v.conj())
     rho=np.kron(spin,env)

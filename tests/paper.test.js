@@ -24,3 +24,13 @@ for (const [N, nc, target, tolerance, downTarget] of [[1,16,0.01,0.05,-0.42], [2
     t.diagnostic(`UP mean=${up}; DOWN mean=${down}`);
   });
 }
+
+test('Mixed one-ion Fig. 2b approximation gives the fluctuation quoted in note 7',()=>{
+  const p=require('../page/axial.json')[0];
+  const r=run({N:1,nc:16,omega:p.omega,eta:p.eta,drive:p.drive,
+    modes:p.nbar.map(nbar=>({type:'thermal',nbar})),
+    stages:Array.from({length:3},()=>({det:p.drive,duration:13/(3*p.drive)})),samples:105});
+  // Independent diagonalization of the finite Hamiltonian with a padded displacement.
+  // This is a numerical target, separate from the experimental value 0.23(2).
+  assert.ok(Math.abs(r.spectra[0].deltaWindow-.3076123131)<1e-8);
+});

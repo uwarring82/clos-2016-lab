@@ -108,6 +108,65 @@ def check(page):
     loc('#mps-run').click()
     loc('#mps-diff').filter(has_text='145 shared times').wait_for()
     assert 'uncompressed' in loc('#mps-refinement').inner_text()
+    # Load a thermal case and retain a reproducible prefix of the requested run.
+    loc('#case').select_option('4')
+    loc('#apply-case').click()
+    assert loc('#mps-nc').input_value() == '6'
+    loc('#solver').select_option('phase')
+    loc('#draws').fill('64')
+    loc('#mps-run').click()
+    loc('#mps-status').filter(has_text='Averaged').wait_for(timeout=40000)
+    loc('#mps-stop').click()
+    assert 'Partial result retained' in loc('#mps-status').inner_text()
+    assert loc('#extra-key').is_visible()
+    with page.expect_download() as downloaded:
+        loc('#mps-save').click()
+    partial = json.loads(downloaded.value.path().read_text())
+    assert partial['partial'] and 2 <= partial['result']['draws'] < 64
+    assert partial['config']['draws'] == 64
+    loc('#draws').fill('3')
+    loc('#mps-run').click()
+    loc('#mps-status').filter(has_text='Random-phase run complete').wait_for(timeout=40000)
+    assert 'Corrected variance' in loc('#mps-window').inner_text()
+    assert 'Peak difference' in loc('#match-info').inner_text()
+    loc('#comparison .bench summary').click()
+    assert loc('#export-which').input_value() == 'extra'
+    with page.expect_download() as downloaded:
+        loc('#export-run').click()
+    run = json.loads(downloaded.value.path().read_text())
+    assert run['referenceHash'] == partial['referenceHash']
+    assert run['settings']['draws'] == 3 and not run['settings']['partial']
+    assert len(run['uncertainty']['values']) == 625
+    loc('#case').select_option('1')
+    assert loc('#extra-key').is_hidden()
+
+    def upload(data):
+        loc('#import-run').set_input_files(dict(name='example.json', mimeType='application/json',
+                                               buffer=json.dumps(data).encode()))
+    upload(dict(run, referenceHash='0'*64))
+    loc('#import-status').filter(has_text='Unknown reference').wait_for()
+    assert loc('#extra-key').is_hidden()
+    upload(run)
+    loc('#import-status').filter(has_text='Matched to').wait_for()
+    assert loc('#case').input_value() == '4'
+    loc('#bench-time').press('End')
+    assert '13.000 periods' in loc('#bench-value').inner_text()
+    assert loc('#overlay polyline').count() == 8
+    loc('#mps-n').select_option('5')
+    loc('#mps-site').select_option('2')
+    loc('#mps-axial').select_option('1')
+    assert loc('#mps-site-note').inner_text().count('0.000') == 2
+    assert 'position 3' in loc('#mps-chain svg').get_attribute('aria-label')
+    loc('#mps-n').select_option('1')
+    assert loc('#mps-site').is_disabled()
+    loc('#ions').select_option('3')
+    loc('#site').select_option('1')
+    assert '0.000' in loc('#site-note').inner_text()
+    loc('#ions').select_option('1')
+    assert loc('#site').is_disabled()
+    for summary in loc('#methods summary').all():
+        summary.click()
+    loc('#comparison > details > summary').click()
     loc('#model details summary').click()
     for width in [320, 390, 768, 920, 1440]:
         page.set_viewport_size(dict(width=width, height=920))
@@ -119,9 +178,26 @@ def check(page):
         if width<=780:
             assert loc('#trace').bounding_box()['y'] < loc('#parameters').bounding_box()['y']
         assert loc('.plot svg').count() == 6
+    # Match the spin caption to the addressed ion at each inequivalent site.
+    for width in [320, 920]:
+        page.set_viewport_size(dict(width=width, height=920))
+        for n in range(1,6):
+            loc('#mps-n').select_option(str(n))
+            for site in range((n+1)//2):
+                if n>2:
+                    loc('#mps-site').select_option(str(site))
+                assert loc('#mps-chain svg').evaluate('''svg => {
+                  const spin=svg.querySelector('circle[stroke]');
+                  const labels=[...svg.querySelectorAll('text')];
+                  const name=labels.find(t=>t.textContent.includes('spin'));
+                  const ionLabels=labels.filter(t=>t.textContent.includes('Mg')).map(t=>t.getBBox()).sort((a,b)=>a.x-b.x);
+                  return Math.abs(name.x.baseVal[0].value-spin.cx.baseVal.value)<.001 &&
+                    labels.every(t=>t.getBBox().x>=0 && t.getBBox().x+t.getBBox().width<=svg.viewBox.baseVal.width) &&
+                    ionLabels.every((t,i)=>!i || t.x>=ionLabels[i-1].x+ionLabels[i-1].width);
+                }'''), (width,n,site)
     assert not errors, errors
     assert not any(url.startswith(('https:', 'http:')) for url in requests), requests
-    print('Offline browser checks passed. Both worker paths, plots, exports, stop/restart, five widths, zero web requests.')
+    print('Offline browser checks passed. Dense, MPS and phase workers, overlays, import/export, stopping, five widths, zero web requests.')
 
 
 if __name__ == '__main__':

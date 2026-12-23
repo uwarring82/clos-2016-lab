@@ -113,7 +113,9 @@ class RecordTests(unittest.TestCase):
                            ('masses', [25, 26, 26]), ('masses', [25, 0]), ('masses', ['25', 26])]:
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 validate({**record, 'config': {**config, key: value}}, schema)
-        for key, value in [('version', '0.3'), ('builtUtc', '2026-12-23'),
+        validate({**record, 'release': dict(record['release'], version='0.4.0-rc.1')}, schema)
+        for key, value in [('version', '0.3'), ('version', '0.4.0-rc'), ('version', '0.4.0-rc.0'),
+                           ('version', '0.4.0-rc.1x'), ('builtUtc', '2026-12-23'),
                            ('builtUtc', '2026-12-23T25:58:00Z'), ('extra', 1)]:
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 validate({**record, 'release': {**record['release'], key: value}}, schema)
@@ -122,3 +124,21 @@ class RecordTests(unittest.TestCase):
             del broken['release'][key]
             with self.subTest(missing=key), self.assertRaises(ValueError):
                 validate(broken, schema)
+
+    def test_spin_site(self):
+        schema = json.loads((ROOT / 'schema/run-record.json').read_text())
+        chains = json.loads((ROOT / 'page/axial.json').read_text())
+        for n in (1, 2, 3):
+            root = chains[n-1]
+            for site, p in enumerate([root, *root['inner']]):
+                config = dict(N=n, nc=2, spinSite=site, massModel='mixed', masses=p['masses'],
+                              omega=p['omega'], eta=p['eta'], drive=p['drive'],
+                              stages=[dict(det=d, duration=.1) for d in (0, .7, -.7)],
+                              spin=dict(theta=0, phi=0), samples=4,
+                              modes=[dict(type='thermal', nbar=x) for x in p['nbar']])
+                record = dict(config=config, result=run(config), engineVersion='sha256:' + '0'*64,
+                              resultSha256='0'*64)
+                validate(record, schema)
+                for bad in (-1, 0.5, '0', None, False, (n+1)//2, n):
+                    with self.subTest(ions=n, site=bad), self.assertRaises(ValueError):
+                        validate({**record, 'config': dict(config, spinSite=bad)}, schema)

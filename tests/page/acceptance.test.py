@@ -21,10 +21,14 @@ spec.loader.exec_module(builder)
 LAB = 'https://github.com/uwarring82/clos-2016-lab'
 SOURCE = ('https://github.com/uwarring82/clos-prl-2016-sandbox/blob/'
           '099835436740b133afcdbc36ff093828436f3f5c')
+REVIEW = LAB + '/blob/review/thermal-methods'
 REFERENCES = {
+    REVIEW + '/lab/METHODS.md', REVIEW + '/lab/PHASES.md', REVIEW + '/bench/thermal/README.md',
+    LAB + '/issues/1#issuecomment-7995377579', LAB + '/issues/1#issuecomment-7995377962',
+    'https://arxiv.org/pdf/1509.07712#page=10',
     'https://arxiv.org/pdf/1509.07712#page=3',
     'https://arxiv.org/pdf/1509.07712#page=11',
-    LAB + '/blob/main/lab/AXIAL.md', LAB + '/blob/main/lab/REVIEW-1.md',
+    REVIEW + '/lab/AXIAL.md', REVIEW + '/lab/REVIEW-1.md',
     'https://www.feynmanlectures.caltech.edu/III_06.html',
     'https://academic.oup.com/book/27757',
     'https://doi.org/10.1103/RevModPhys.75.281',
@@ -36,9 +40,9 @@ REFERENCES = {
     'https://arxiv.org/pdf/1509.07712#page=12',
     SOURCE + '/notes/2026-12-19-spin-benchmark-plan.md',
     SOURCE + '/bench/methods/CAP96.md',
-    LAB, LAB + '/blob/main/lab/MPS.md', LAB + '/blob/main/PROVENANCE.md',
+    LAB, REVIEW + '/lab/MPS.md', REVIEW + '/PROVENANCE.md',
 }
-ANCHORS = {'#trace', '#reading', '#isotopes', '#mps-output', '#experiment', '#parameters', '#model', '#more', '#mps', '#spectra',
+ANCHORS = {'#methods', '#method-sources', '#n7', '#comparison', '#trace', '#reading', '#isotopes', '#mps-output', '#experiment', '#parameters', '#model', '#more', '#mps', '#spectra',
            '#spectral-model', '#notes', '#n1', '#n2', '#n3', '#n4', '#n5', '#n6'}
 
 

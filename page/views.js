@@ -39,7 +39,23 @@ function setupViews({$, model, bundle, svgNode, number, fmt, stageColors}) {
   const signed = d => (d > 0 ? '+' : d < 0 ? '−' : '') + String(+Math.abs(d).toPrecision(8));
 
   function chain(prefix, N) {
-    const p = model(N,$(prefix+'mass').value), select = $(prefix+'axial');
+    const sites=$(prefix+'site'), count=Math.ceil(N/2);
+    if (sites.ionCount!==N) {
+      sites.ionCount=N;
+      sites.replaceChildren();
+      for(let j=0;j<count;j++) {
+        const name = j===0 ? (N===1?'Only ion':'End · Fig. 2 assumption') :
+          2*j===N-1?'Center · alternative':'One site inward · alternative';
+        const option=html('option',name);
+        option.value=String(j); sites.append(option);
+      }
+      sites.value='0';
+    }
+    sites.disabled=count===1;
+    const site=Number(sites.value);
+    const p = model(N,$(prefix+'mass').value,site), select = $(prefix+'axial');
+    $(prefix+'site-note').textContent=(count>1 ? 'Mirror positions are equivalent. ' : '')+
+      'Couplings η by mode · '+p.eta.map(v=>v.toFixed(3)).join(', ')+'.';
     const previous = select.children.length === N ? select.value : '0';
     select.replaceChildren();
     p.omega.forEach((v,j) => {
@@ -54,26 +70,26 @@ function setupViews({$, model, bundle, svgNode, number, fmt, stageColors}) {
       const describe = N === 1 ? 'One ion moves along the trap axis.' : j === 0 ?
         'All ions move in phase.' : j === 1 ? 'The ends move in opposite directions.' : 'Arrows show relative motion along the trap.';
       const location = N === 1 ? 'One addressed magnesium-25 ion.' :
-        'Magnesium-25 at right carries the spin. All other ions are magnesium-26.';
+        'Magnesium-25 at position '+(site+1)+' from the right carries the spin. All other ions are magnesium-26.';
       const svg = svgNode('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':
         location+' Perpendicular BR and RR Raman beams give a kick to the right, along the trap. Mode '+
         (j+1)+'. '+describe+' Relative amplitudes from left to right, '+b.slice().reverse().map(x=>x.toFixed(3)).join(', ')+'.'});
       // Reflect the site order to place site zero on the right, as drawn in Fig. 2.
-      // Choose the otherwise arbitrary phase of each mode so that site zero moves right.
+      // Choose the otherwise arbitrary phase of each mode so that the spin site moves right when it is mobile.
       const span = Math.min(230*p.positions[N-1],w-154);
-      const center = N===1 ? cx : Math.min(cx,w-112-span/2);
+      const center = N===1 ? cx : Math.min(cx,w-112-(p.positions[site] ? -p.positions[site]*span/(2*p.positions[N-1]) : 0));
       const scale = span/(2*p.positions[N-1] || 1);
       const points = p.positions.map(x => center - x*scale);
       const gap = N===1 ? 76 : Math.min(...points.slice(1).map((v,i)=>points[i]-v));
       const r = Math.min(16,.25*gap,w/24);
-      const start = points[0];
+      const start = points[site];
       // The central rays have equal transverse components and opposite axial components.
       for (const sign of [-1,1]) {
         const color = sign<0 ? '#99dbff' : '#ffc48d';
         const ray = u => [start+sign*u,cy-u];
         // The beam envelopes cover the chain. The arrows mark representative
         // wave vectors through the spin, not individual focusing spots.
-        const x0=points[N-1]-36, x1=start+36;
+        const x0=points[N-1]-36, x1=points[0]+36;
         svg.append(svgNode('path',{d:'M'+(x0+sign*64)+' '+(cy-64)+' H'+(x1+sign*64)+
           ' l'+(-sign*93)+' 93 H'+(x0-sign*29)+' Z',fill:color,opacity:.055}));
         for (const [size,alpha] of [[49,.035],[24,.058],[9,.14],[2,.88]]) {
@@ -95,12 +111,12 @@ function setupViews({$, model, bundle, svgNode, number, fmt, stageColors}) {
         svgNode('path',{d:'M'+axisEnd+' 192 l-9 -4 v8 Z',fill:'#b1e6d9'}),
         text(cx+53,185,'trap axis',{fill:'#def4f0','font-size':12}));
       for (const [i,x] of points.entries()) {
-        const color = i ? '#79cfe3' : '#ffba6b';
+        const color = i!==site ? '#79cfe3' : '#ffba6b';
         const circle = (radius,fill,opacity=1,other={}) =>
           svg.append(svgNode('circle',{cx:x,cy,r:radius,fill,opacity,...other}));
         for(let k=9;k>0;k--) circle(r*(1+.22*k),color,.021*(10-k));
-        if (i===0) circle(r*1.6,'none',.7,{stroke:color,'stroke-width':1});
-        circle(r,i?'#2899bb':'#e48836');
+        if (i===site) circle(r*1.6,'none',.7,{stroke:color,'stroke-width':1});
+        circle(r,i!==site?'#2899bb':'#e48836');
         for(let k=10;k>0;k--) circle(r*k/11,color,.35,{cx:x-r*(10-k)/40,cy:cy-r*(10-k)/40});
         circle(.64*r,'#fff',.50,{cx:x-r*.15,cy:cy-r*.15});
         circle(.27*r,'#fff',.98,{cx:x-r*.27,cy:cy-r*.27});
@@ -114,8 +130,17 @@ function setupViews({$, model, bundle, svgNode, number, fmt, stageColors}) {
             svgNode('path',{d:'M'+(end-head*s)+' '+(y-head*.8)+' L'+end+' '+y+' L'+(end-head*s)+' '+(y+head*.8),fill:'none',stroke:color,'stroke-width':2}));
         }
       }
-      svg.append(text(Math.min(w-48,start),162,'²⁵Mg⁺ · spin',{fill:'#ffcf90','font-size':14}));
-      if(N>1) svg.append(text((points[1]+points[N-1])/2,162,'²⁶Mg⁺',{fill:'#ceefff','font-size':14}));
+      svg.append(text(start,164,'²⁵Mg⁺ · spin',{fill:'#ffcf90','font-size':14}));
+      // Name each group of spectators on its own side of the addressed ion.
+      // Leader lines keep their labels apart even on the narrowest screens.
+      function spectators(first,last,side) {
+        const middle=(points[first]+points[last])/2;
+        const pos=start+side*Math.max(75,Math.abs(middle-start));
+        svg.append(line(middle,145,pos,151,'#79cfe3',{'stroke-width':1}),
+          text(pos,164,'²⁶Mg⁺',{fill:'#ceefff','font-size':14}));
+      }
+      if(site<N-1) spectators(site+1,N-1,-1);
+      if(site>0) spectators(0,site-1,1);
       target.replaceChildren(svg);
       $(prefix+'motion').textContent = describe+'  η'+String(j+1).replace(/[1-5]/g,v=>'₁₂₃₄₅'[v-1])+' = '+p.eta[j].toFixed(3)+
         (N>1?' · Chain length '+((p.positions[N-1]-p.positions[0])*p.lengthUm).toFixed(1)+' µm':'');
@@ -149,6 +174,10 @@ function setupViews({$, model, bundle, svgNode, number, fmt, stageColors}) {
     const nTicks = width<340 ? 2:4;
     const timeScale = prefix==='mps-' ? c.drive : 1;
     for(let i=0;i<=nTicks;i++) svg.append(text(x(final*i/nTicks),183,compact(final*timeScale*i/nTicks),{'text-anchor':i===nTicks?'end':i===0?'start':'middle'}));
+    if (r.se) {
+      const edge=sign=>r.t.map((t,i)=>x(t).toFixed(2)+','+y(Math.max(-1,Math.min(1,r.sz[i]+sign*r.se[i]))).toFixed(2));
+      svg.append(svgNode('polygon',{points:edge(1).concat(edge(-1).reverse()).join(' '),fill:'#8bcfc8',opacity:.68}));
+    }
     svg.append(text((right+left)/2,203,prefix==='mps-'?'Drive periods (t / τₛ)':'Time (µs)'),
       svgNode('path',{d:r.t.map((t,i)=>(i?'L':'M')+x(t).toFixed(2)+' '+y(r.sz[i]).toFixed(2)).join(' '),
         stroke:'#075e61',fill:'none','stroke-width':2,'stroke-linejoin':'round'}));
@@ -161,7 +190,7 @@ function setupViews({$, model, bundle, svgNode, number, fmt, stageColors}) {
       const i=+probe.value, pos=x(r.t[i]);
       marker.setAttribute('cx',pos); marker.setAttribute('cy',y(r.sz[i]));
       stem.setAttribute('x1',pos); stem.setAttribute('x2',pos);
-      const value = (fixed ? fmt(r.t[i]*c.drive)+' periods' : 'Stage '+(r.stage[i]+1))+' · '+fmt(r.t[i])+' µs · ⟨σz⟩ '+fmt(r.sz[i]);
+      const value = (fixed ? fmt(r.t[i]*c.drive)+' periods' : 'Stage '+(r.stage[i]+1))+' · '+fmt(r.t[i])+' µs · ⟨σz⟩ '+fmt(r.sz[i])+(r.se?' ± '+fmt(r.se[i])+' SE':'');
       $(prefix+'readout').textContent=value; probe.setAttribute('aria-valuetext',value);
     };
     svg.onclick = ev => {

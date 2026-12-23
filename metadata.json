@@ -48,11 +48,17 @@
       "cutoff": 6,
       "bond": 10,
       "steps_per_period": 96
-    }
+    },
+    "random_phase_draws": [
+      2,
+      128
+    ],
+    "default_draws": 4,
+    "default_seed": 20261223
   },
   "release": {
-    "version": "0.3.0",
-    "builtUtc": "2026-12-23T13:05:00Z"
+    "version": "0.4.0-rc.1",
+    "builtUtc": "2026-12-23T14:29:56Z"
   },
   "mass_model": "mixed"
 }

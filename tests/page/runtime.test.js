@@ -36,6 +36,7 @@ function harness(source = bundle.worker) {
   elements.get('mps-n').value = '4';
   elements.get('mass').value = elements.get('mps-mass').value = 'mixed';
   elements.get('protocol').value = 'a';
+  elements.get('solver').value = 'mps';
   elements.get('mps-start').value = 'thermal';
   elements.get('bins').value = '80';
   elements.get('extent').value = 'main';
@@ -244,4 +245,64 @@ test('Thermal figure settings track drive and isotope choices. Switching prepara
     assert.ok(g.result.window.sd>0);
     assert.equal(h.$('mps-diff').textContent,'');
   } finally { h.close(); }
+});
+
+test('Random-phase worker, reference matching and round trip of a portable comparison',async()=>{
+  const h=harness(), $=h.$;
+  try {
+    $('case').value='4'; $('apply-case').onclick();
+    $('solver').value='phase'; $('solver').onchange();
+    $('draws').value='4';
+    const submit=async()=>{
+      $('mps-form').onsubmit({preventDefault(){}});
+      await until(()=>!$('mps-run').disabled);
+      assert.match($('mps-status').textContent,/complete/i);
+      $('mps-save').onclick();
+      return JSON.parse(h.downloads.at(-1).text);
+    };
+    const native=await submit();
+    assert.equal(native.method,'random-phase');
+    assert.equal(native.partial,false);
+    assert.equal(native.referenceHash,bundle.benchmarks[4].referenceHash);
+    assert.equal(native.result.draws,4);
+    assert.equal(native.result.se.length,625);
+    assert.ok(Number.isFinite(native.result.window.correctedVariance));
+    assert.match($('match-info').textContent,/enumerated/);
+    assert.equal($('export-which').value,'extra');
+    $('export-run').onclick();
+    const out=JSON.parse(h.downloads.at(-1).text);
+    assert.equal(out.referenceHash,native.referenceHash);
+    assert.equal(out.settings.draws,4);
+    assert.deepEqual(out.uncertainty.values,native.result.se);
+    assert.deepEqual(out.sz,native.result.sz);
+    $('case').value='1'; $('case').onchange();
+    assert.equal($('extra-key').hidden,true);
+    const send=(value,size=50000)=>$('import-run').onchange({target:{files:[{size,text:async()=>JSON.stringify(value)}]}});
+    await send(out,1000001);
+    assert.match($('import-status').textContent,/1 MB/);
+    await send({...out,referenceHash:'bad'});
+    assert.match($('import-status').textContent,/Unknown reference/);
+    assert.equal($('extra-key').hidden,true);
+    await send(out);
+    assert.equal($('case').value,'4');
+    assert.match($('extra-key').textContent,/Imported/);
+    $('clear-run').onclick();
+    $('mps-site').value='1'; $('mps-site').onchange();
+    const inward=await submit();
+    assert.equal(inward.config.spinSite,1);
+    assert.equal(inward.referenceHash,undefined);
+    assert.match($('match-info').textContent,/No matching reference/);
+    assert.equal($('extra-key').hidden,true);
+    assert.equal($('mps-diff').textContent,'');
+  } finally {h.close();}
+});
+
+test('Changing the number of ions updates site labels even if the option count stays fixed',()=>{
+  const h=harness(), $=h.$;
+  try {
+    for(const [n,label] of [[3,/Center/],[4,/inward/],[2,/End/],[1,/Only ion/]]){
+      $('mps-n').value=String(n); $('mps-n').onchange();
+      assert.match($('mps-site').children.at(-1).textContent,label);
+    }
+  } finally {h.close();}
 });

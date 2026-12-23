@@ -148,6 +148,11 @@
             "legacy"
           ]
         },
+        "spinSite": {
+          "title": "Index of the addressed site from the right, omitting reflected orders",
+          "type": "integer",
+          "minimum": 0
+        },
         "masses": {
           "type": "array",
           "items": {
@@ -176,6 +181,9 @@
             "N": {
               "const": 1
             },
+            "spinSite": {
+              "maximum": 0
+            },
             "masses": {
               "minItems": 1,
               "maxItems": 1
@@ -187,6 +195,9 @@
             "N": {
               "const": 2
             },
+            "spinSite": {
+              "maximum": 0
+            },
             "masses": {
               "minItems": 2,
               "maxItems": 2
@@ -197,6 +208,9 @@
           "properties": {
             "N": {
               "const": 3
+            },
+            "spinSite": {
+              "maximum": 1
             },
             "masses": {
               "minItems": 3,
@@ -691,7 +705,7 @@
       "properties": {
         "version": {
           "type": "string",
-          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-rc\\.[1-9][0-9]*)?$"
         },
         "builtUtc": {
           "type": "string",

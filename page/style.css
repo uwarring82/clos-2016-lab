@@ -233,3 +233,31 @@ li::marker{font-family:var(--mono);color:var(--teal)}
   .trap-head label{font-size:.79rem}
   .trap-head select{max-width:139px;padding-inline:5px}
 }
+/* Reference comparisons share the same 625 times for all plotted lines. */
+.bench{margin-top:20px}
+.bench select{max-width:100%}
+.keys{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:.92rem;margin:14px 0}
+.keys b::before{display:inline-block;content:'';width:24px;vertical-align:middle;border-top:3px solid;margin-right:5px}
+.ref-key{color:#075e61}.b12-key{color:#a74412}.b16-key{color:#5d4cb1}
+.keys .b12-key::before{border-top-style:dashed}
+.keys .b16-key::before{border-top-style:dotted}
+#extra-key{color:#1359a4;overflow-wrap:anywhere}
+#bench-finding,#match-info:not(:empty){background:#e6f4f0;border-left:3px solid #08665f;padding:9px 14px;color:#16453f}
+#overlay svg{display:block;width:100%;height:auto;cursor:crosshair;touch-action:pan-y}
+#overlay text{font:12px system-ui;fill:#435d65}
+#case-table{overflow-x:auto;margin:1rem 0;white-space:nowrap}
+#case-table+p,#comparison details p{max-width:88ch;color:var(--muted);margin:10px 0}
+#phase-options input{max-width:100%}
+#phase-options label:last-child{flex:1.75}
+#methods p{margin:8px 0}
+#methods svg{max-width:100%}
+#methods summary{white-space:normal}
+#site-note,#mps-site-note{font-size:.875rem}
+@media(max-width:600px){
+  .version{font-size:.77rem}
+  .version b{font-size:.73rem}
+  .keys{gap:4px 10px;font-size:.82rem}
+  #case{display:block;margin-top:5px}
+  .bench .row label{width:100%}
+  #bench-value{font-size:.8rem}
+}

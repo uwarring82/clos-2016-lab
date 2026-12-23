@@ -49,19 +49,22 @@ def equilibrium(n):
     return x, np.eye(n) + 2 * (np.diag(c.sum(axis=1)) - c)
 
 
-def normal_modes(masses, f1, drive, nbar, x, hessian):
+def normal_modes(masses, f1, drive, nbar, x, hessian, spin_site=0):
     """Mass-weighted eigenvectors for quantization, displacements for drawing."""
     inv = 1 / np.sqrt(masses)
     val, b = np.linalg.eigh(hessian * np.outer(inv, inv))
-    b *= np.sign(b[0])  # phase convention at the spin ion
-    b[np.abs(b) < 1e-14] = 0
+    # Center-site nodes in antisymmetric modes can be roundoff-sized.
+    # Use the right end as the sign reference when the spin is stationary.
+    phase = np.where(np.abs(b[spin_site]) < 1e-12, b[0], b[spin_site])
+    b *= np.where(phase < 0, -1, 1)
+    b[np.abs(b) < 1e-12] = 0
     v = inv[:, None] * b
     v /= np.linalg.norm(v, axis=0)
     freq = f1 * np.sqrt(val / val[0])
-    eta = K_L * b[0] * np.sqrt(HBAR / (2 * U * masses[0] * 2*np.pi*1e6*freq))
+    eta = K_L * b[spin_site] * np.sqrt(HBAR / (2 * U * masses[spin_site] * 2*np.pi*1e6*freq))
     stiffness = (2*np.pi*1e6*f1)**2 * U / val[0]
     length_um = (E**2 / (4*np.pi*EPSILON_0 * stiffness))**(1/3) * 1e6
-    return dict(N=len(masses), drive=drive, nbar=nbar, masses=masses,
+    return dict(N=len(masses), spinSite=spin_site, drive=drive, nbar=nbar, masses=masses,
                 omega=freq.tolist(), eta=eta.tolist(), positions=x.tolist(),
                 lengthUm=length_um, vectors=v.T.tolist(), massWeightedVectors=b.T.tolist())
 
@@ -70,16 +73,28 @@ def generate():
     data = []
     for n, (f1, drive, nbar) in enumerate(TABLE, start=1):
         inputs = (f1, drive, nbar, *equilibrium(n))
-        chain = normal_modes([MG25] + [MG26]*(n-1), *inputs)
-        equal = normal_modes([MG25]*n, *inputs)
-        chain['equalOpticalEta'] = equal['eta']
         if n <= 3:
             old = json.loads((ROOT / f'explorer/preset{n}.json').read_text())['config']
-            equal['omega'], equal['eta'] = old['omega'], old['eta']
+            frequencies, eta_end = old['omega'], old['eta']
         else:
-            equal['omega'], equal['eta'] = LEGACY[n]
-        chain['equal'] = equal
-        data.append(chain)
+            frequencies, eta_end = LEGACY[n]
+        sites = []
+        for site in range((n + 1)//2):  # count from the right, omit reflections
+            masses = [MG26]*n
+            masses[site] = MG25
+            chain = normal_modes(masses, *inputs, spin_site=site)
+            equal = normal_modes([MG25]*n, *inputs, spin_site=site)
+            chain['equalOpticalEta'] = equal['eta']
+            equal['omega'] = frequencies
+            # Only the end-site inputs were shipped in v0.2.0. Extend their
+            # calibration to the other sites with the local mode amplitudes.
+            equal['eta'] = eta_end if site == 0 else [
+                0.54 * mode[site] * np.sqrt(frequencies[0]/freq)
+                for mode, freq in zip(equal['massWeightedVectors'], frequencies)]
+            chain['equal'] = equal
+            sites.append(chain)
+        sites[0]['inner'] = sites[1:]
+        data.append(sites[0])
     return data
 
 

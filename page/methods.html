@@ -1,0 +1,102 @@
+<section id="methods" class="chapter" aria-labelledby="methods-title">
+  <div class="row"><h2 id="methods-title">Which method answers which question?</h2><a href="#method-sources">Methods and sources ↓</a></div>
+  <p class="lead">Two calculations can agree on the average spin and disagree on how much it fluctuates. Open a method to see what it keeps, what it leaves out and how to check the answer.</p>
+  <div class="columns">
+    <section class="panel">
+      <h3>Try in this browser</h3>
+      <details>
+        <summary>Which energies are occupied? · Exact diagonalization</summary>
+        <svg width="240" height="52" viewBox="0 0 240 52" role="img" aria-label="Each oscillator keeps number states from zero through the cutoff. Higher states are omitted.">
+          <path d="M5 43H69 M5 32H69 M5 21H69" stroke="#08665f" stroke-width="3"/>
+          <path d="M5 8H69" stroke="#a5441a" stroke-width="2" stroke-dasharray="4 4"/>
+          <g fill="#38515a" font-size="13"><text x="81" y="13">Omitted level</text><text x="81" y="38">Retained levels</text></g>
+        </svg>
+        <p>Keep every spin and motion combination up to a phonon cutoff. The energy eigenstates give both <a href="#spectra">line spectra</a> and the long-time spin fluctuation. Thermal weights enter directly. Raise the cutoff to check which predictions change.</p>
+      </details>
+      <details>
+        <summary>How much does compression change the spin? · State vectors</summary>
+        <svg width="240" height="52" viewBox="0 0 240 52" role="img" aria-label="The same weights with different random phases give independent thermal samples.">
+          <g fill="none" stroke="#8ba9ad"><circle cx="23" cy="26" r="20"/><circle cx="72" cy="26" r="20"/></g>
+          <path d="M23 26l12 -16 M23 26l-15 2 M23 26l5 8 M72 26l16 12 M72 26l-7 -13 M72 26l-8 5" stroke="#08665f" stroke-width="2"/>
+          <text x="103" y="31" font-size="13" fill="#38515a">Two phase draws</text>
+        </svg>
+        <p>Follow every amplitude in the chosen basis. For a thermal mixture, average traces from independent random phases. Four times as many draws typically halve the sampling uncertainty. The <a href="#comparison">comparison</a> still shares the finite cutoff and time step.</p>
+      </details>
+      <details>
+        <summary>Can we store fewer amplitudes? · Matrix product states</summary>
+        <svg width="240" height="52" viewBox="0 0 240 52" role="img" aria-label="A bond between neighboring tensors carries a limited number of terms.">
+          <path d="M19 19H76 M19 26H76 M19 33H76" stroke="#08665f" stroke-width="2"/>
+          <path d="M19 12H76" stroke="#a5441a" stroke-dasharray="4 4" stroke-width="2"/>
+          <g fill="#08665f"><rect x="4" y="9" width="22" height="31" rx="4"/><rect x="71" y="9" width="22" height="31" rx="4"/></g>
+          <text x="104" y="30" font-size="13" fill="#38515a">Bond cap of three</text>
+        </svg>
+        <p>A matrix product state (MPS) links small arrays, one for each part of the system. The bond cap limits the correlations they can share. Each thermal mode gets an auxiliary copy. In <a href="#mps">longer chains</a>, raise the cap and check against an uncompressed trace. A small change alone can hide a larger error.</p>
+      </details>
+    </section>
+    <section class="panel">
+      <h3>Tested in the companion sandbox</h3>
+      <details>
+        <summary>How much history matters? · TEMPO</summary>
+        <svg width="240" height="52" viewBox="0 0 240 52" role="img" aria-label="A later spin value can depend on events before a chosen memory window.">
+          <path d="M3 39H96 M95 39Q52 -22 5 39" stroke="#a5441a" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+          <path d="M50 39H96 M95 39Q72 1 50 39" stroke="#08665f" stroke-width="2" fill="none"/>
+          <text x="106" y="31" font-size="13" fill="#38515a">Past to present</text>
+        </svg>
+        <p>Time-evolving matrix product operators compress how past spin paths affect the present. The thermal correlation below carries the memory. With no damping, early events can matter again. The longest saved direct one-ion run reached 1.75 periods under the sandbox resource limits.</p>
+      </details>
+      <details>
+        <summary>Can we simplify spin histories? · NIBA</summary>
+        <svg width="240" height="52" viewBox="0 0 240 52" role="img" aria-label="The approximation neglects correlations between distinct intervals of spin coherence.">
+          <path d="M4 40H96 M4 40H10V25H35V40H62V25H87V40" stroke="#08665f" stroke-width="2" fill="none"/>
+          <path d="M23 23Q49 -9 75 23 M44 2L55 13 M55 2L44 13" stroke="#a5441a" stroke-width="2" fill="none"/>
+          <text x="107" y="31" font-size="13" fill="#38515a">Missing link</text>
+        </svg>
+        <p>The noninteracting blip approximation neglects correlations between separate intervals of spin coherence. It uses a thermal memory kernel. Even after numerical refinement, a one-ion test gave spin values below −1. Other approximations need their own checks.</p>
+      </details>
+      <h3>Ideas still to test on these presets</h3>
+      <details>
+        <summary>Can the basis adapt to the motion? · MCTDH</summary>
+        <svg width="240" height="52" viewBox="0 0 240 52" role="img" aria-label="A small set of moving basis functions spans part of a larger fixed basis.">
+          <path d="M4 42H95 M4 42Q28 -26 55 42 M42 42Q80 -8 95 42" stroke="#08665f" stroke-width="2" fill="none"/>
+          <text x="106" y="31" font-size="13" fill="#38515a">Moving functions</text>
+        </svg>
+        <p>Multiconfiguration time-dependent Hartree evolves a set of basis functions for each mode. Thermal starts can use sampling or auxiliary modes. Add functions and check their occupations and the spin trace. The gain for hot modes may depend on how entangled they become.</p>
+      </details>
+      <details>
+        <summary>Can we follow just the spin? · HEOM</summary>
+        <svg width="240" height="52" viewBox="0 0 240 52" role="img" aria-label="The spin density matrix is linked to deeper layers of auxiliary operators.">
+          <path d="M49 8L26 25L5 44 M49 8L72 25L93 44 M26 25L49 44L72 25" stroke="#08665f" stroke-width="2" fill="none"/>
+          <g fill="#08665f"><circle cx="49" cy="8" r="5"/><circle cx="26" cy="25" r="4"/><circle cx="72" cy="25" r="4"/></g>
+          <g fill="#a5441a"><circle cx="5" cy="44" r="4"/><circle cx="49" cy="44" r="4"/><circle cx="93" cy="44" r="4"/></g>
+          <text x="106" y="31" font-size="13" fill="#38515a">Hierarchy depth</text>
+        </svg>
+        <p>Hierarchical equations of motion couple the spin density matrix to layers of auxiliary operators. Mode temperatures enter through the correlation function. Increase the depth and check stability, especially for undamped modes. A phonon count cannot tell us the required depth.</p>
+      </details>
+      <details>
+        <summary>Can classical motion capture revivals? · Semiclassical methods</summary>
+        <svg width="240" height="52" viewBox="0 0 240 52" role="img" aria-label="Sampled initial positions and momenta produce a family of trajectories.">
+          <path d="M5 40Q35 -14 95 22 M5 20Q46 60 95 10 M5 11Q29 36 95 43" fill="none" stroke="#08665f" stroke-width="2"/>
+          <text x="106" y="31" font-size="13" fill="#38515a">Trajectories</text>
+        </svg>
+        <p>For example, the truncated Wigner approximation samples initial thermal motion and follows approximate trajectories. More samples reduce noise. Comparing with a quantum calculation tests whether the approximation misses a revival.</p>
+      </details>
+    </section>
+  </div>
+  <details>
+    <summary>Why can a spin remember its past? · The linear spin–boson model</summary>
+    <p>In the <a href="#model">original Hamiltonian</a>, a spin flip kicks the ions. Shift the motion coordinates on one spin branch and the same interaction becomes a force that depends on the spin. The axial modes together form the spin’s environment, also called its bath.</p>
+    <div class="columns">
+      <section class="panel"><h3>Energy in the shifted frame</h3>
+        <div class="math">H′/h = (Ω/2) σ<sub>x</sub> + (Δ/2) σ<sub>z</sub> + ∑ⱼ νⱼ n̂ⱼ + P<sub>−</sub> (B + ε)</div>
+        <div class="math">B = ∑ⱼ i νⱼ ηⱼ (aⱼ − aⱼ<sup>†</sup>)<br>ε = ∑ⱼ νⱼ ηⱼ²</div>
+        <p><b>Spin selection.</b> P<sub>−</sub> = (I − σ<sub>z</sub>)/2 selects the −z branch in this lab. B couples the spin to motion. The static shift ε also acts on this branch. All three terms B, ε and H′/h use MHz.</p>
+        <p><b>Change of frame.</b> V = diag(I, D) gives H′ = VHV<sup>†</sup>. The +z preparation and the spin-z measurement are unchanged. Other preparations may need a transformation. At a finite phonon cutoff, the two forms can differ.</p>
+      </section>
+      <section class="panel"><h3>Memory of the thermal bath</h3>
+        <div class="math">C(t) = ⟨B(t) B(0)⟩<br>= ∑ⱼ (νⱼ ηⱼ)² [(2n̄ⱼ + 1) cos(2πνⱼt) − i sin(2πνⱼt)]</div>
+        <p><b>Temperature.</b> n̄ⱼ is the initial mean phonon number of mode j. This formula uses freely evolving, independent thermal oscillators with no phonon cutoff. C has units of MHz² for t in µs.</p>
+        <p><b>Revivals.</b> Each mode keeps oscillating. Their contributions can cancel and later add together again. This correlation describes the bath. The spin line spectrum describes the resulting spin motion.</p>
+      </section>
+    </div>
+  </details>
+</section>

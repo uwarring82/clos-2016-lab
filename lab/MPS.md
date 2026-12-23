@@ -4,6 +4,8 @@ The browser calculates ⟨σz⟩ for a spin initially along +z coupled to one ax
 
 The [axial model](AXIAL.md) explains the isotope masses, the assumed spin position and the calibration to [Clos et al., supplemental Table III](https://arxiv.org/pdf/1509.07712#page=12). The finite simulations here use the given central parameters without calibrating against time traces. They remain exploratory.
 
+The review build adds [random-phase thermal vectors](PHASES.md) as a second way to evolve a thermal state. [Six matched comparisons](../bench/thermal/README.md) isolate compression at fixed cutoff and time grid. For five ions on resonance, increasing the cap from 12 to 16 changes the trace by up to 0.0265. At cap 16 the largest absolute difference from the 128-draw reference is 0.0551. Both quantities include the same physical time interval. The latter also contains sampling noise.
+
 ## Choosing an accuracy check
 
 - **Vacuum.** Refine the time step first. In the signed three-stage example from [review #1](https://github.com/uwarring82/clos-2016-lab/issues/1), changing 48 to 96 steps per drive period reduces the error by about a factor of four. Larger bonds had little effect there. Direct state-vector evolution is also practical at cutoff 6 in the vacuum case.

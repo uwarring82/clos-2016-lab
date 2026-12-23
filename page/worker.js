@@ -3,7 +3,12 @@ let activeConfig = null;
 self.onmessage = async function (event) {
   const {type, config, sampleIndex} = event.data;
   try {
-    if (type === 'mps') {
+    if (type === 'phase') {
+      const result = runThermalVectors(config,
+        fraction => self.postMessage({type:'progress',fraction}),
+        r => {if(r.draws<config.draws) self.postMessage({type:'partial',result:r});});
+      self.postMessage({type:'mps-result',result});
+    } else if (type === 'mps') {
       const total = 1 + (config.refine ? .5 : 0) + (config.vector ? 1 : 0);
       const progress = (offset,weight) => f => self.postMessage({type:'progress',fraction:(offset+weight*f)/total});
       const result = runMPS(config,progress(0,1));

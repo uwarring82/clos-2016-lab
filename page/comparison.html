@@ -1,0 +1,33 @@
+<section class="chapter" id="comparison" aria-labelledby="comparison-title">
+  <div class="row"><h2 id="comparison-title">How much does compression change the spin?</h2><a href="#methods">Compare methods ↓</a></div>
+  <p class="lead">The bond cap limits how many terms the MPS can keep. Compare caps of 12 and 16 with a calculation that keeps every amplitude. The lower plot shows when the curves separate. All six examples put the spin at the end of the chain.</p>
+  <div class="panel bench">
+    <div class="row">
+      <label>Benchmark <select id="case"></select></label>
+      <a href="#mps" id="apply-case">Try these settings ↑</a>
+    </div>
+    <p id="case-summary"></p>
+    <div class="keys">
+      <b class="ref-key">Reference</b><b class="b12-key">Bond 12</b><b class="b16-key">Bond 16</b>
+      <b id="extra-key" hidden></b>
+    </div>
+    <div id="overlay"></div>
+    <label for="bench-time">Inspect a shared time</label>
+    <input id="bench-time" type="range" min="0" max="624" value="480"><output id="bench-value" for="bench-time"></output>
+    <p>The fluctuation δ measures how far the spin typically moves from its average. Smaller values mean a steadier spin.</p>
+    <p id="bench-finding"></p><p id="band-note"></p>
+    <details><summary>Compare another solver or download a record</summary>
+      <p>Save a reference record as a template. An imported run must name a matching reference hash and provide all 625 times. The import stays on your device. Check the method settings before interpreting the difference.</p>
+      <label class="stack">Local comparison record <input id="import-run" type="file" accept=".json,application/json"></label>
+      <div class="row"><label>Export <select id="export-which"><option value="reference">Reference</option><option value="bond12">MPS · 12</option><option value="bond16">MPS · 16</option><option id="export-extra" value="extra" disabled>Additional run</option></select></label>
+        <button id="export-run" class="secondary" type="button">Save benchmark JSON</button>
+        <button type="button" class="link" id="clear-run" disabled>Remove overlay</button></div>
+      <p id="import-status" role="status"></p><a href="#method-sources">Record format and checks ↓</a>
+    </details>
+  </div>
+  <details><summary>All six cases and their numerical limits</summary>
+    <div id="case-table" tabindex="0" role="region" aria-label="Benchmark values, scroll horizontally for peak differences"></div>
+    <p>δ uses 97 shared times over periods 1–13. Each ± is a jackknife standard error across whole random-phase trajectories. Sampling error can raise the observed fluctuation. The largest differences over all 625 samples include reference noise. Time step, phonon cutoff and model errors require separate checks.</p>
+    <p>At cutoff 6, the reference sums all 2,401 weighted Fock inputs. With four ions on resonance, increasing the bond cap changes the trace by at most 0.043, while the peak error at bond 16 is 0.072. For Δ = Ω, those numbers are 0.058 and 0.047. A change in the bond cap can underestimate or overestimate the remaining error.</p>
+  </details>
+</section>

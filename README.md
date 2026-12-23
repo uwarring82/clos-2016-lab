@@ -1,8 +1,15 @@
 # Spin–phonon numerical lab
 
-[Open the lab](https://uwarring82.github.io/clos-2016-lab/) or open `docs/index.html` directly in a modern browser. All computations run locally in stoppable workers. The page has no external dependencies. The additions are **exploratory, not reviewed by a person**.
+**Review build v0.4.0-rc.1 · 2026-12-23 14:29 UTC** · [Public lab v0.3.0](https://uwarring82.github.io/clos-2016-lab/) · [Review of v0.3.0](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377579) · [Methods discussion](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377962)
 
-**v0.3.0 · 2026-12-23 13:05 UTC** · [Numerical follow-up to issue 1](lab/REVIEW-1.md) · [Reading guide](https://uwarring82.github.io/clos-2016-lab/#reading)
+To try the review build, [save the single HTML file](https://raw.githubusercontent.com/uwarring82/clos-2016-lab/review/thermal-methods/docs/index.html) and open it in a modern browser. Or check out this branch and open `docs/index.html`. Computations run locally in stoppable workers. The page has no external dependencies. The additions are **exploratory, not reviewed by a person**.
+
+## What to try on this branch
+
+1. Under **4–5 ions**, follow **Compare six benchmark runs**. Pick a chain and detuning. Move the time slider to see where compression changes the spin. The lower plot shows differences against an uncompressed reference.
+2. Select **Try these settings**, then **Random phases**. Start with four ions at cutoff 6 for a quick check against a complete thermal sum. At least two completed draws are needed to save a partial result. Reusing the seed repeats the same sequence from the start. See [thermal sampling](lab/PHASES.md).
+3. Under **Spin site, masses & accuracy**, move the spin to the center of five ions and select mode 2 or 4. In both modes the spin ion stays still by symmetry. Its coupling vanishes. The reference curves assume an end spin, so the lab skips automatic comparisons after this change.
+4. See [which method answers which question](lab/METHODS.md) and [how to compare another solver](bench/thermal/README.md). Local JSON imports need the matching reference digest and all 625 times. No files are sent to a server.
 
 ## A first experiment
 
@@ -13,7 +20,7 @@ The page starts a two-ion example. Change the mode in the diagram to see in-phas
 - **[Longer chains](https://uwarring82.github.io/clos-2016-lab/#mps)** uses a separate matrix product state (MPS) solver for one to five ions. Start with the thermal preparation, switch between the two constant detunings, or try a custom three-stage protocol. The pure-state options are vacuum or one phonon per mode. Change a numerical setting and repeat to compare shared times. See [derivation and benchmarks](lab/MPS.md).
 - **[Model](https://uwarring82.github.io/clos-2016-lab/#model)** labels the Hamiltonian and gives frequencies, coupling parameters and spectral conventions.
 
-Both downloads include a version, UTC build time, solver hash, ion masses in u, mode frequencies and recoil factors. The dense record includes the line arrays and a result digest. Earlier records without spectra remain valid. The MPS download uses a separate format with method `locally-purified-mps` or `pure-state-mps`. The latter can include a full-vector comparison at cutoffs up to 6. Vacuum runs can also include a two-step-size extrapolation.
+Both native downloads include a version, UTC build time, solver hash, ion masses in u, mode frequencies and recoil factors. The dense record includes the line arrays and a result digest. Earlier records without spectra remain valid. The longer-chain download uses a separate format with method `random-phase`, `locally-purified-mps` or `pure-state-mps`. The latter can include a full-vector comparison at cutoffs up to 6. Vacuum runs can also include a two-step-size extrapolation.
 
 ## Physics and limitations
 
@@ -27,7 +34,7 @@ These calculations use published parameters. The paper’s measured series and o
 | 4 | 0.708 | 1.37 | 0.7, 1, 1, 1 |
 | 5 | 0.709 | 1.58 | 0.2, 1, 1.1, 0.7, 2.3 |
 
-The page uses 13 periods at Δ = 0 for Fig. 2a and takes Δ = Ω as an approximation for Fig. 2b. At the thermal defaults (cutoff 10, bond 12 and 48 steps per period), the initial probability retained is 99.848% or 97.981%. **These thermal runs are unconverged.** Changing the bond cap to 16 moves the spin by as much as 0.043 over the four combinations. The vacuum benchmark uses different states, masses and numerical settings. It cannot certify thermal accuracy.
+The page uses 13 periods at Δ = 0 for Fig. 2a and takes Δ = Ω as an approximation for Fig. 2b. At the thermal defaults (cutoff 10, bond 12 and 48 steps per period), the initial probability retained is 99.848% or 97.981%. **These thermal runs are unconverged.** Changing the bond cap to 16 moves the spin by as much as 0.043 over the four combinations. In [six comparisons](bench/thermal/README.md), bond 16 gives window fluctuations 7–11% above the uncompressed references. The comparisons use identical cutoffs and time splits. Two sum all Fock inputs, four use random phases. The three sources of numerical uncertainty from compression, finite basis and time stepping need separate checks. The vacuum benchmark uses different states, masses and numerical settings. It cannot certify thermal accuracy.
 
 ### One to three ions
 
@@ -39,13 +46,13 @@ The dense model supports 1 to 3 ions with a finite cutoff. Default cutoffs are 1
 
 The default initial spin is theta = 0 (UP). On load and when the ion count changes, each stage defaults to 13/(3*drive) µs, rounded to four decimals, with drive in MHz and tau_S = 1/drive µs. The total is approximately 13 tau_S (17.8, 13.7 or 10.2 µs). Durations remain editable. The editable detunings default to 0, +0.700 and −0.700 MHz, following the [signed numerical benchmark](https://github.com/uwarring82/clos-prl-2016-sandbox/blob/099835436740b133afcdbc36ff093828436f3f5c/notes/2026-12-19-spin-benchmark-plan.md) for one and two ions. The negative detuning is a sign check. The three-stage protocol is an illustrative extension. **Set all Δ to zero** restores the previous resonant sequence.
 
-`tests/paper.test.js` compares the time-averaged spin from 1/drive to 13/drive, with detuning equal to drive. The one-ion mean is compared with the measured Fig. 2(c) value 0.01(2). The two-ion target −0.196 is an engine regression value. Explicit DOWN initial states provide negative controls. No fluctuation comparison is made. This only tells the two initial spin states apart.
+`tests/paper.test.js` compares the time-averaged spin from 1/drive to 13/drive, with detuning equal to drive. The one-ion mean is compared with the measured Fig. 2(c) value 0.01(2). The two-ion target −0.196 is an engine regression value. Explicit DOWN initial states provide negative controls. The mean checks only tell the two initial spin states apart. A separate mixed-isotope regression gives a one-ion fluctuation of 0.308 using the 97-point grid. This differs from 0.23(2) in Fig. 2(c). Even the uncompressed five-ion calculation at Δ = Ω gives μ ≈ −0.208 and δ ≈ 0.124, compared with −0.12(1) and 0.08(1) in the figure. The preset does not determine the precise experimental detuning or include readout imperfections.
 
 ## Development
 
 Run `./check.sh` with locally installed Node.js and Python 3, NumPy and SciPy. It runs numerical, record and page checks offline, including the licence check and a fresh-build comparison. Select another installed interpreter with `PYTHON=/path/to/python ./check.sh`. Rebuild the page with `python3 tools/build_page.py`. See [lab/README.md](lab/README.md) for the engine interface and test limitations.
 
-For optional browser tests install Python Playwright and use `CHROMIUM=/path/to/chromium python3 tests/page/browser.py` or omit `CHROMIUM` with a Playwright Chromium installation. The script opens the generated file offline. It tests control changes, downloads, stop and restart, five viewport widths, and absence of HTTP requests. It is separate from the dependency-light release suite.
+For optional browser tests install Python Playwright and use `CHROMIUM=/path/to/chromium python3 tests/page/browser.py` or omit `CHROMIUM` with a Playwright Chromium installation. The script opens the generated file offline. It tests all three workers, overlays, imported files, partial results, downloads, stop and restart, five viewport widths, and absence of HTTP requests. Regenerate all six benchmark cases separately with `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 bench/thermal/reference.py` using a GNU-compatible C++ compiler. It is separate from the dependency-light release suite.
 
 Code licence: MIT. Text and figures: CC BY 4.0. See LICENSE and LICENSE-text. CITATION.cff says how to cite.
 

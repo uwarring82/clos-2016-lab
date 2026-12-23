@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Clos thermal benchmark contribution v1",
+  "description": "One submitted spin-z trace for a pinned case. The importer also matches the reference hash to a pinned case and checks |periods[i] − i/48| < 1e-9 at every index.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format", "referenceHash", "method", "settings", "elapsedMs", "peakBytes",
+    "hardware", "periods", "sz", "uncertainty"
+  ],
+  "properties": {
+    "format": { "const": "clos-benchmark-v1" },
+    "referenceHash": {
+      "description": "Copy this digest from the selected entry in bench/thermal/traces.json.",
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "method": { "type": "string", "maxLength": 80, "pattern": "\\S" },
+    "settings": {
+      "description": "Method-specific settings, implementation revision, approximations and any differences from the target.",
+      "type": "object"
+    },
+    "elapsedMs": {
+      "description": "Elapsed wall time in milliseconds, or null if unavailable.",
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "peakBytes": {
+      "description": "Peak memory in bytes, or null if unavailable. Specify measurement method in settings.",
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "hardware": {
+      "description": "Machine and compute resources, or null if unavailable.",
+      "type": ["string", "null"],
+      "maxLength": 200,
+      "pattern": "\\S"
+    },
+    "periods": {
+      "description": "Ordered sample times t/τS = i/48 for i from 0 through 624.",
+      "type": "array",
+      "minItems": 625,
+      "maxItems": 625,
+      "items": { "type": "number", "minimum": 0, "maximum": 13 }
+    },
+    "sz": {
+      "description": "Spin-z expectation values in the lab convention. The initial spin is +z.",
+      "type": "array",
+      "minItems": 625,
+      "maxItems": 625,
+      "prefixItems": [
+        { "type": "number", "minimum": 0.99999999, "maximum": 1.00000001 }
+      ],
+      "items": { "type": "number", "minimum": -1.00000001, "maximum": 1.00000001 }
+    },
+    "uncertainty": {
+      "description": "Submitted pointwise magnitudes in spin units, or null if unavailable. The labels describe the contributor's claim.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["kind", "values"],
+      "properties": {
+        "kind": { "enum": ["pointwise-se", "absolute-bound", "estimate"] },
+        "values": {
+          "type": "array",
+          "minItems": 625,
+          "maxItems": 625,
+          "items": { "type": "number", "minimum": 0, "maximum": 2 }
+        }
+      }
+    }
+  }
+}

@@ -1,22 +1,61 @@
 'use strict';
 // The MPS experiment has its own lifecycle, independent of the dense run.
-function setupMPS({$, views, number, numeric, bundle, fmt, example, createWorker, save}) {
-
+function setupMPS({$, model, views, number, numeric, bundle, fmt, example, createWorker, save}) {
   let job = null, last = null;
   const status = message => { $('mps-status').textContent = message; };
-  const dets = () => example.map((_,i)=>number('mps-det-'+i));
-  const setup = () => {
-    const N=number('mps-n'), p=bundle.axial[N-1];
-    views.chain('mps-',N);
-    $('mps-setup').textContent='Drive '+p.drive+' MHz · '+fmt(number('periods')/p.drive)+' µs total.';
-  };
-  example.forEach((v,i)=>$('mps-detunings').append(numeric('mps-det-'+i,'Stage '+(i+1),v)));
-  setup();
-  $('mps-n').onchange = setup;
-  $('periods').oninput = setup;
   const changed = () => {
     if(last && !job)status('Settings changed. The trace and record still refer to the last run.');
   };
+  const custom = () => $('protocol').value==='custom';
+  const start = () => $('mps-start').value;
+  const mass = () => $('mps-mass').value;
+  const preset = () => model(number('mps-n'),mass());
+  const dets = () => example.map((_,i)=>custom() ? number('mps-det-'+i) : $('protocol').value==='b' ? preset().drive : 0);
+  const allowVector = () => start()!=='thermal' && number('mps-nc')<=6;
+  function describe() {
+    const p=preset();
+    $('custom').hidden=!custom();
+    example.forEach((_,i)=>{ $('mps-det-'+i).disabled=!custom(); });
+    $('refine-option').hidden=start()!=='vacuum';
+    $('vector-option').hidden=!allowVector();
+    const det = custom() ? 'Three equal stages' : 'Δ = '+dets()[0]+' MHz';
+    const means = start()==='thermal' ? ' · n̄ by mode = '+p.nbar.join(', ') : '';
+    $('mps-setup').textContent='Spin +z · Ω = '+p.drive+' MHz · '+det+' · '+fmt(number('periods')/p.drive)+' µs'+means+'.';
+    $('mps-calibration').textContent=mass()==='mixed' ? '' : (mass()==='legacy' ?
+      'Using the v0.2 equal-mass benchmark and its original recoil calibration.' : 'Using equal masses with the same Raman geometry.');
+    $('mps-caution').textContent=start()==='thermal' && p.N<4 ?
+      'Compare with the dense solver above using the same inputs. Its displacement operator uses a different finite basis.' :
+      start()==='thermal' ?
+      'Exploratory thermal trace. The 13-period results still change at the largest bond cap. Try a shorter run and compare bond 12 with 16.' :
+      start()==='vacuum' ? 'In the vacuum benchmark, the time step limits accuracy. Compare 48 and 96 steps per period.' :
+      'Excited motion needs more bond capacity. Even a cap of 16 can leave visible errors.';
+    changed();
+  }
+  function setup() {
+    views.chain('mps-',number('mps-n'));
+    describe();
+  }
+  function numericalDefaults() {
+    const [nc,bond,steps] = start()==='thermal' ? [10,12,48] : start()==='vacuum' ? [6,10,96] : [8,16,96];
+    $('mps-nc').value=nc; $('bond').value=bond; $('steps').value=steps;
+    $('refine').checked=true; $('vector').checked=false;
+    describe();
+  }
+  function load(vacuum) {
+    $('mps-start').value=vacuum?'vacuum':'thermal';
+    $('mps-mass').value=vacuum?'legacy':'mixed';
+    $('protocol').value=vacuum?'custom':'a';
+    $('periods').value=vacuum?3:13;
+    example.forEach((v,i)=>{ $('mps-det-'+i).value=v; });
+    numericalDefaults(); setup();
+  }
+  example.forEach((v,i)=>$('mps-detunings').append(numeric('mps-det-'+i,'Stage '+(i+1),v)));
+  setup();
+  $('mps-n').onchange = $('mps-mass').onchange = setup;
+  $('mps-nc').oninput = $('periods').oninput = $('protocol').onchange = describe;
+  $('mps-start').onchange = numericalDefaults;
+  $('mps-reset').onclick = () => load(false);
+  $('vacuum').onclick = () => load(true);
   $('mps-form').oninput = changed;
   $('copy').onclick = () => {
     example.forEach((_,i)=>{ $('mps-det-'+i).value=$('det-'+i).value; });
@@ -31,7 +70,7 @@ function setupMPS({$, views, number, numeric, bundle, fmt, example, createWorker
     status(msg);
   }
   function comparison(c,r) {
-    if(!last || c.N!==last.config.N || JSON.stringify(c.stages)!==JSON.stringify(last.config.stages))return '';
+    if(!last || ['N','massModel','stages','modes'].some(k=>JSON.stringify(c[k])!==JSON.stringify(last.config[k])))return '';
     let diff=0, count=0, idx=0;
     const prev=last.result;
     r.t.forEach((t,i)=>{
@@ -44,13 +83,23 @@ function setupMPS({$, views, number, numeric, bundle, fmt, example, createWorker
     return 'Largest change from the previous run (cutoff '+old.nc+', bond '+old.bond+', '+old.stepsPerPeriod+
       ' steps/period) is '+fmt(diff)+' across '+count+' shared times.';
   }
+  function config() {
+    const {N,drive,omega,eta,nbar,masses}=preset();
+    const periods=number('periods'), stepsPerPeriod=number('steps');
+    const refine=start()==='vacuum' && $('refine').checked;
+    // End every stage exactly. Paired grids share every second point, including switches.
+    const factor=refine ? 2 : 1;
+    const count=factor*Math.ceil(periods*stepsPerPeriod/(3*factor)-1e-12);
+    return {N,drive,omega,eta,massModel:mass(),masses,
+      stages:dets().map(det=>({det,duration:periods/(3*drive)})),
+      spin:{theta:0,phi:0},modes:nbar.map(n=>start()==='thermal'?{type:'thermal',nbar:n}:{type:'fock',n:start()==='vacuum'?0:1}),
+      nc:number('mps-nc'),bond:number('bond'),stepsPerPeriod,
+      stepCounts:[count,count,count],refine,vector:allowVector() && $('vector').checked};
+  }
   $('mps-form').onsubmit = event => {
     event.preventDefault();
     if (job || !$('mps-form').reportValidity())return;
-    const N=number('mps-n'), {drive,omega,eta}=bundle.axial[N-1];
-    const c={N,drive,omega,eta,stages:dets().map(det=>({det,duration:number('periods')/(3*drive)})),
-      spin:{theta:0,phi:0},modes:omega.map(()=>({type:'fock',n:0})),
-      nc:number('mps-nc'),bond:number('bond'),stepsPerPeriod:number('steps')};
+    const c=config(), thermal=c.modes[0].type==='thermal';
     $('mps-progress').value=0;
     $('mps-run').disabled=true; $('mps-stop').disabled=false; $('mps-save').disabled=true;
     status('Calculating the spin trace…');
@@ -64,15 +113,22 @@ function setupMPS({$, views, number, numeric, bundle, fmt, example, createWorker
         if(data.type!=='mps-result')return;
         const r=data.result;
         $('mps-diff').textContent=comparison(c,r);
-        last={method:'pure-state-mps',engineVersion:bundle.mpsVersion,config:c,result:r};
+        last={method:thermal?'locally-purified-mps':'pure-state-mps',release:bundle.release,engineVersion:bundle.mpsVersion,config:c,result:r};
         views.signal('mps-',r,c,true);
-        $('mps-diagnostics').textContent=N+' ion'+(N===1?'':'s')+' · '+r.steps+' steps · Cutoff '+c.nc+
-          ' · Peak bond '+r.maxBond+' of '+c.bond+'. Discarded weight per split reached '+fmt(r.maxDiscarded)+
-          ', with a sum of '+fmt(r.sumDiscarded)+'.';
+        const ref=r.refinement, vec=r.vector;
+        $('mps-refinement').textContent=(ref?'Maximum time-step estimate '+fmt(ref.maxStepEstimate)+
+          ' at '+ref.t.length+' shared samples. The plot uses the finer grid. The export includes the extrapolation. ':'')+
+          (vec?'Largest difference from the uncompressed trace '+fmt(vec.maxDifference)+' (same cutoff and time step).':'');
+        const sample=r.window;
+        $('mps-window').textContent=sample?'From 1 to 13 periods · mean '+fmt(sample.mean)+
+          ' · sample deviation '+fmt(sample.sd)+' ('+sample.count+' times).':'';
+        const label=thermal?'thermal':c.modes[0].n===0?'vacuum':'one phonon per mode';
+        $('mps-diagnostics').textContent=c.N+' ion'+(c.N===1?'':'s')+' · '+label+' · '+c.massModel+' masses · '+r.steps+' steps · Cutoff '+c.nc+
+          '. Initial weight kept '+(100*r.retained).toFixed(3)+'%. Largest bond used '+r.maxBond+' (cap '+c.bond+
+          '). Discarded weight per split reached '+fmt(r.maxDiscarded)+', with a sum of '+fmt(r.sumDiscarded)+
+          '. These diagnostics do not bound the spin error.';
         finish('MPS run complete.');
-        if(number('mps-n')!==N || number('mps-nc')!==c.nc || number('bond')!==c.bond ||
-          number('steps')!==c.stepsPerPeriod || dets().some((d,i)=>d!==c.stages[i].det) ||
-          number('periods')/(3*drive)!==c.stages[0].duration)changed();
+        if(JSON.stringify(config())!==JSON.stringify(c))changed();
       };
       current.postMessage({type:'mps',config:c});
     } catch (e) {finish('Error — '+e.message);}

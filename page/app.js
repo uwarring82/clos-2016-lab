@@ -2,6 +2,12 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const bundle = JSON.parse($('bundle').textContent);
+  function model(N, choice) {
+    const p = bundle.axial[N-1];
+    if (choice === 'legacy') return p.equal;
+    if (choice === 'equal') return {...p.equal, eta:p.equalOpticalEta};
+    return p;
+  }
   const defaults = [16, 10, 6], maxima = [20, 20, 6];
   const example = [0,.7,-.7];
   const stageColors = ['#08665f','#a5441a','#5b51a4'];
@@ -34,7 +40,7 @@
     if (type === 'coherent') target.append(numeric(`abs-${j}`, 'Amplitude |α|', 0, 0), numeric(`arg-${j}`, 'Phase arg α (rad)', 0));
   }
   function preset() {
-    const N = number('ions'), p = bundle.presets[N - 1];
+    const N = number('ions'), p = model(N, $('mass').value);
     for (let i = 0; i < 3; i++) $(`duration-${i}`).value = (13 / (3 * p.drive)).toFixed(4);
     Object.assign($('cutoff'), {value:defaults[N - 1], min:defaults[N - 1], max:maxima[N - 1]});
     $('preset-details').textContent = 'Drive Ω = '+p.drive+' MHz · '+N+' axial mode'+(N===1?'':'s')+
@@ -56,8 +62,8 @@
     }
   }
   function config() {
-    const N = number('ions'), p = bundle.presets[N - 1];
-    return {N, nc:number('cutoff'), omega:p.omega.slice(), eta:p.eta.slice(), drive:p.drive,
+    const N = number('ions'), p = model(N, $('mass').value);
+    return {N, massModel:$('mass').value, masses:p.masses, nc:number('cutoff'), omega:p.omega.slice(), eta:p.eta.slice(), drive:p.drive,
       stages:Array.from({length:3}, (_, i) => ({det:number(`det-${i}`), duration:number(`duration-${i}`)})),
       spin:{theta:number('theta'), phi:number('phi')}, samples:number('samples'),
       modes:Array.from({length:N}, (_, j) => {
@@ -100,7 +106,7 @@
     if (text !== undefined) el.textContent = text;
     return el;
   }
-  const views = setupViews({$,bundle,svgNode,number,fmt,stageColors});
+  const views = setupViews({$,model,bundle,svgNode,number,fmt,stageColors});
   function niceStep(span) {
     const raw = span / 4, power = 10 ** Math.floor(Math.log10(raw || 1));
     return [1, 2, 2.5, 5, 10].find(v => v * power >= raw) * power;
@@ -210,7 +216,7 @@
     }, true);
   }
   $('reset').onclick = () => {
-    $('ions').value='2'; $('theta').value='0'; $('phi').value='0'; $('samples').value='300';
+    $('mass').value='mixed'; $('ions').value='2'; $('theta').value='0'; $('phi').value='0'; $('samples').value='300';
     example.forEach((v,i)=>{ $('det-'+i).value=v; });
     preset();chosenSpin();changed();
   };
@@ -268,6 +274,7 @@
     worker.postMessage({type:'negativity', sampleIndex:number('neg-time')});
   };
   $('ions').onchange = preset;
+  $('mass').onchange = () => { views.chain('',number('ions')); changed(); };
   $('cutoff').onchange = () => {for (let j = 0; j < number('ions'); j++) if ($(`fock-${j}`)) $(`fock-${j}`).max = number('cutoff');};
   $('theta').oninput = chosenSpin; $('phi').oninput = chosenSpin;
   $('build-warning').hidden = !bundle.stub;
@@ -278,7 +285,7 @@
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  setupMPS({$, views, number, numeric, bundle, fmt, example, createWorker, save});
+  setupMPS({$, model, views, number, numeric, bundle, fmt, example, createWorker, save});
   $('more').open = location.hash === '#more';
   document.querySelectorAll('a[href="#more"]').forEach(link => {
     link.onclick = () => { $('more').open = true; };
@@ -298,7 +305,7 @@
     const snapshotConfig = runConfig;
     try {
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(snapshot)));
-      const record = {config:snapshotConfig, result:snapshot, engineVersion:bundle.engineVersion,
+      const record = {release:bundle.release, config:snapshotConfig, result:snapshot, engineVersion:bundle.engineVersion,
         resultSha256:Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')};
       save('spin-phonon-run.json',record);
       $('record-status').textContent = 'Run record download requested.';

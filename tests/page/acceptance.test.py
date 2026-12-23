@@ -22,13 +22,23 @@ LAB = 'https://github.com/uwarring82/clos-2016-lab'
 SOURCE = ('https://github.com/uwarring82/clos-prl-2016-sandbox/blob/'
           '099835436740b133afcdbc36ff093828436f3f5c')
 REFERENCES = {
+    'https://arxiv.org/pdf/1509.07712#page=3',
+    'https://arxiv.org/pdf/1509.07712#page=11',
+    LAB + '/blob/main/lab/AXIAL.md', LAB + '/blob/main/lab/REVIEW-1.md',
+    'https://www.feynmanlectures.caltech.edu/III_06.html',
+    'https://academic.oup.com/book/27757',
+    'https://doi.org/10.1103/RevModPhys.75.281',
+    'https://arxiv.org/abs/1503.07538', 'https://arxiv.org/abs/1008.3477',
+    'https://doi.org/10.1103/PhysRevA.43.2046',
+    'https://doi.org/10.1103/PhysRevE.50.888',
+    'https://doi.org/10.1103/PhysRevLett.76.1796',
     'https://doi.org/10.1103/PhysRevLett.117.170401',
     'https://arxiv.org/pdf/1509.07712#page=12',
     SOURCE + '/notes/2026-12-19-spin-benchmark-plan.md',
     SOURCE + '/bench/methods/CAP96.md',
     LAB, LAB + '/blob/main/lab/MPS.md', LAB + '/blob/main/PROVENANCE.md',
 }
-ANCHORS = {'#experiment', '#parameters', '#model', '#more', '#mps', '#spectra',
+ANCHORS = {'#trace', '#reading', '#isotopes', '#mps-output', '#experiment', '#parameters', '#model', '#more', '#mps', '#spectra',
            '#spectral-model', '#notes', '#n1', '#n2', '#n3', '#n4', '#n5', '#n6'}
 
 
@@ -133,6 +143,15 @@ class PageTests(unittest.TestCase):
                      'carries the state from one stage to the next', 'four or five axial modes',
                      'all modes in their ground states']:
             self.assertIn(text, self.text)
+
+    def test_tag_mass_and_reading(self):
+        release = json.loads((ROOT / 'metadata.json').read_text())['release']
+        self.assertIn('v'+release['version'], self.text)
+        self.assertIn(release['builtUtc'], [a['datetime'] for tag,a in self.doc.tags if tag=='time'])
+        for name in ['mass','mps-mass','protocol','mps-start']:
+            self.assertEqual(self.ids[name], 'select')
+        for label in ['Textbooks','Review articles','Milestone papers','perpendicular Raman beams','ordering is an assumption']:
+            self.assertIn(label, self.notes)
 
     def test_C7_editorial_constraints(self):
         self.assertNotRegex(self.text.lower(), r'reproduc|digitis|measured series|\bfunding\b|\bprojects?\b|\bplans?\b')

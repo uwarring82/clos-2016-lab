@@ -1,18 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {runMPS} = require('./mps.js');
+const {runVector} = require('./vector.js');
 const {run} = require('./engine.js');
 
-// Additional preset values from the sandbox, bench/methods/results/n{4,5}.json.
-const presets = [null, ...[1,2,3].map(n => require('../explorer/preset' + n + '.json').config), {
-  drive: 1.37, omega: [.708,1.226291971758839,1.7065498560049672,2.1600789058742187],
-  eta: [.27,.27663055115615964,.17390853751384344,.06591494220213828],
-}, {
-  drive: 1.58, omega: [.709,1.2280240226397632,1.7101009671289167,2.1658938509645336,2.6026034364619366],
-  eta: [.2414953415699776,.26240760778600103,.1869427174925901,.09319938443335742,.029464257873690353],
-}];
+const chains = require('../page/axial.json');
+// Historical tests use the same inputs as tools/vacuum_reference.py.
 function config(N) {
-  const {omega, eta, drive} = presets[N];
+  const {omega, eta, drive} = chains[N-1].equal;
   return {N, omega, eta, drive, stages: [0,.7,-.7].map(det => ({det, duration: 1/drive}))};
 }
 
@@ -77,15 +72,99 @@ test('MPS reports bond loss and bounds work before allocating tensors', () => {
   assert.ok(a.sz.every(z => Math.abs(z) <= 1+1e-12));
   for (const bad of [{N:6}, {nc:11}, {nc:2}, {bond:1}, {bond:17}, {stepsPerPeriod:129}, {drive:0},
     {eta:[NaN,0,1]}, {omega:[1]}, {stages:[]}, {stages:c.stages.map(s => ({...s,duration:20}))},
-    {spin:{theta:1}}, {modes:c.eta.map(() => ({type:'thermal',nbar:.4}))}]) {
+    {spin:{theta:1}}, {modes:c.eta.map(() => ({type:'thermal',nbar:-.4}))},
+    {modes:c.eta.map(() => ({type:'fock',n:7}))}, {modes:[{type:'thermal',nbar:1}]},
+    {stepCounts:[1,2]}, {stepCounts:[1,2,0]}, {stepCounts:[1,2,1.1]}, {stepCounts:[1000,1,1000]}]) {
     assert.throws(() => runMPS({...c,...bad}), RangeError);
   }
 });
 
-test('MPS works in the same classic worker format as the lab', () => {
+test('MPS and vector solvers work together in the lab classic worker', () => {
   const fs = require('node:fs'), vm = require('node:vm');
   const context = vm.createContext({c:config(1)});
-  vm.runInContext(['../explorer/eigen.js','mps.js'].map(file => fs.readFileSync(
+  vm.runInContext(['../explorer/eigen.js','mps.js','vector.js'].map(file => fs.readFileSync(
     require('node:path').join(__dirname,file), 'utf8')).join('\n'), context);
   assert.deepEqual(Array.from(vm.runInContext('runMPS(c).sz', context)), runMPS(context.c).sz);
+  assert.deepEqual(Array.from(vm.runInContext('runVector(c).sz', context)), runVector(context.c).sz);
+});
+
+// The 0.2.0 equal-mass parameters and three equal signed stages in issue #1.
+test('vacuum regression at cutoff 6 over three and thirteen drive periods', () => {
+  const refs = {
+    4: {
+      short: [1, -.8355931961, .4841254973, -.8408609383, -.2712591518, .9177946917, -.1027537416],
+      long: [.48412550, .06129120, -.14699847, .22887835, -.62966266, -.62879335, -.66807960,
+             -.68748649, .21811388, .81362475, .70523057, .65397500, .51830816],
+    },
+    5: {
+      short: [1, -.8563661270, .5444458275, -.8116809329, -.1438716197, .8151191427, .1445345527],
+      long: [.54444583, .15589750, .22004594, .35445589, .37804623, .24138107, .22557977,
+             -.30562022, .39731952, .67234197, .67843590, .71788825, .50512480],
+    },
+  };
+  for (const N of [4,5]) {
+    const c = config(N);
+    const fine = runMPS(c), coarse = runMPS({...c, stepsPerPeriod:48});
+    assert.equal(fine.steps, 288);
+    assert.equal(fine.maxBond, 10);
+    assert.equal(fine.retained, 1);
+    refs[N].short.forEach((v,i) => {
+      const z = fine.sz[i*48];
+      assert.ok(Math.abs(v-z)<2.3e-4);
+      assert.ok(Math.abs(v-(4*z-coarse.sz[i*24])/3)<6e-7);
+    });
+    const long = runMPS({...c,stages:c.stages.map(s => ({...s,duration:13/(3*c.drive)}))});
+    assert.equal(long.steps, 1248);
+    refs[N].long.forEach((v,i) => {
+      assert.ok(Math.abs(long.sz[(i+1)*96]-v)<(N===4 ? 5.6e-4 : 9.5e-4));
+    });
+  }
+});
+
+test('thermal purification matches the explicit finite Fock mixture at full rank', () => {
+  const c = {...config(2), nc:3, bond:16, stepCounts:[5,9,13]};
+  const means = [.7,2.3];
+  const r = runMPS({...c, modes:means.map(nbar => ({type:'thermal',nbar}))});
+  assert.equal(r.steps,27);
+  const average = r.t.map(() => 0);
+  const prob = (j,n) => (means[j]/(1+means[j]))**n/(1+means[j]);
+  let kept = 0;
+  for (let i=0; i<=c.nc; i++) for (let j=0; j<=c.nc; j++) {
+    const p = prob(0,i)*prob(1,j);
+    const fock = runVector({...c,modes:[i,j].map(n => ({type:'fock',n}))});
+    kept += p;
+    fock.sz.forEach((z,k) => { average[k] += p*z; });
+  }
+  assert.ok(Math.abs(kept-r.retained)<1e-14);
+  assert.ok(r.sumDiscarded<1e-20);
+  r.sz.forEach((z,k) => assert.ok(Math.abs(z-average[k]/kept)<1e-10));
+});
+
+test('cold thermal mixed-isotope traces approach the dense result for one and two ions', () => {
+  for (const p of chains.slice(0,2)) {
+    const c = {...p, nc:7, bond:16, samples:25,
+      modes:[.2,.35].slice(0,p.N).map(nbar=>({type:'thermal',nbar})),
+      stages:[0,.7,-.7].map(det => ({det,duration:.25/p.drive}))};
+    const ed = run(c);
+    function diff(stepsPerPeriod) {
+      const r = runMPS({...c, stepsPerPeriod});
+      assert.ok(Math.abs(r.retained-ed.retained.value)<1e-13);
+      return Math.max(...ed.sz.map((z,i) => Math.abs(z-r.sz[i*stepsPerPeriod/32])));
+    }
+    const coarse = diff(32), fine = diff(96);
+    assert.ok(fine<3e-4 && fine<.15*coarse, [p.N,coarse,fine].join(', '));
+  }
+});
+
+test('thermal browser settings retain the predicted initial weights for N=4,5', () => {
+  for (const p of chains.slice(3)) {
+    const c = {...p, nc:10, bond:12, stepsPerPeriod:48,
+      modes:p.nbar.map(nbar => ({type:'thermal',nbar})),
+      stages:[0,0,0].map(det => ({det, duration:.1/p.drive}))};
+    const r = runMPS(c);
+    const expected = p.nbar.reduce((v,n) => v*(1-(n/(1+n))**(c.nc+1)),1);
+    assert.ok(Math.abs(r.retained-expected)<1e-14);
+    assert.ok(r.sz.every(z=>Math.abs(z)<=1+1e-12));
+    assert.ok(r.sz.at(-1)<.25);
+  }
 });

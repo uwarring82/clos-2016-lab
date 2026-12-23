@@ -60,7 +60,7 @@ function labSetup(c){
   const ds=c.eta.map(e=>labDisplacement(q,e)),base=labZeros(n*n),ops=Array.from({length:4+c.N},()=>({re:labZeros(n*n),im:labZeros(n*n)}));
   for(let i=0;i<n;i++){const a=i%d,s=Math.floor(i/d);let en=0;for(let j=0;j<c.N;j++){en+=c.omega[j]*digits[j][a];ops[4+j].re[i*n+i]=digits[j][a];}base[i*n+i]=en;ops[0].re[i*n+i]=1;ops[3].re[i*n+i]=1-2*s;ops[1].re[i*n+(1-s)*d+a]=1;ops[2].im[i*n+(1-s)*d+a]=2*s-1;}
   for(let i=0;i<d;i++)for(let j=0;j<d;j++){let x=c.drive/2;for(let k=0;k<c.N;k++)x*=ds[k][digits[k][i]*q+digits[k][j]];base[i*n+d+j]=base[(d+j)*n+i]=x;}
-  return {n,d,rho,ops,base,retained,pure};
+  return {n,d,rho,ops,base,retained,pure,local,digits};
 }
 function labTimes(c){const b=[0];for(const s of c.stages)b.push(b.at(-1)+s.duration);const t=Array.from({length:c.samples},(_,i)=>b[3]*i/(c.samples-1)).concat(b).sort((a,b)=>a-b);return t.filter((x,i)=>i===0||x-t[i-1]>1e-12);}
 // Spectral sums use trigonometric recurrence on the uniform interior grid.
@@ -88,9 +88,65 @@ function labSelect(rho,b,n){
   return selected;
 }
 
+// Eq. (5) uses the prepared ensemble. Resolve each thermal mode in the
+// Fock basis, but keep the phases of all coherent modes and the spin.
+// The sparse supports across components contain at most 2d entries.
+function labComponents(c,local,digits,d){
+  const q=c.nc+1, parts=new Map();
+  const up=Math.cos(c.spin.theta/2), down=Math.sin(c.spin.theta/2);
+  for(let i=0;i<d;i++){
+    let key=0,weight=1,amp=1,phase=0;
+    for(let j=0;j<c.N;j++){
+      const m=c.modes[j], k=digits[j][i], p=local[j].re[k*(q+1)];
+      if(m.type==='coherent'){
+        amp*=Math.sqrt(p);
+        phase+=k*(m.arg-Math.PI/2); // same local Fock phase as labSetup
+      }else{
+        key=q*key+k;
+        weight*=p;
+      }
+    }
+    if(weight===0 || amp===0)continue;
+    if(!parts.has(key))parts.set(key,{weight,ket:[]});
+    const ket=parts.get(key).ket;
+    if(up)ket.push({index:i,re:amp*up*Math.cos(phase),im:amp*up*Math.sin(phase)});
+    if(down)ket.push({index:i+d,re:amp*down*Math.cos(phase+c.spin.phi),im:amp*down*Math.sin(phase+c.spin.phi)});
+  }
+  return Array.from(parts.values());
+}
+
+function labParticipation(components,v,n){
+  const re=labZeros(n),im=labZeros(n);
+  let average=0;
+  for(const part of components){
+    re.fill(0); im.fill(0);
+    for(const a of part.ket){
+      const row=a.index*n;
+      for(let j=0;j<n;j++){
+        re[j]+=v[row+j]*a.re;
+        im[j]+=v[row+j]*a.im;
+      }
+    }
+    let inverse=0;
+    for(let j=0;j<n;j++)inverse+=(re[j]**2+im[j]**2)**2;
+    average+=part.weight/inverse;
+  }
+  return average;
+}
+
+// Eq. (7), with a fixed comparison grid independent of the switched run.
+function labWindow(e,rho,z,drive){
+  if(drive===0)return null;
+  const period=1/Math.abs(drive),times=Array.from({length:97},(_,k)=>(1+k/8)*period);
+  const values=labCurve(rho,z,e,times,e.length,period/8);
+  const mean=values.reduce((sum,x)=>sum+x,0)/values.length;
+  return Math.sqrt(values.reduce((sum,x)=>sum+(x-mean)**2,0)/(values.length-1));
+}
+
 // Spectra of the same preparation held at one detuning indefinitely.
 // Energies and gaps use MHz. Spin z is real symmetric in this basis.
-function labSpectrum(e,rho,z){
+function labSpectrum(e,rho,spinZ,v,components,drive){
+  const z=spinZ.re;
   const n=e.length, energy=Array.from(e);
   const weight=energy.map((_,i)=>Math.min(1,Math.max(0,rho.re[i*n+i])));
   const tolerance=1e-10, count=n*(n-1)/2;
@@ -130,11 +186,18 @@ function labSpectrum(e,rho,z){
     frequency.push(lines[i]);
     power.push(strengths[i]);
   }
-  return {energy,weight,frequency,power};
+  // An arbitrary rotation within a degenerate eigenspace can change both
+  // eigenvector participation numbers. Withhold them in that case.
+  const degenerate=energy.some((x,i)=>i>0 && x-energy[i-1]<=tolerance);
+  const dMix=degenerate?null:1/weight.reduce((sum,p)=>sum+p*p,0);
+  const dEff=degenerate?null:labParticipation(components,v,n);
+  const deltaWindow=labWindow(e,rho,spinZ,drive);
+  return {energy,weight,frequency,power,deltaInfinity:Math.sqrt(total),deltaWindow,dEff,dMix};
 }
 
 function labCalculate(c,onProgress,requested,withSpectra=false){
-  const {n,d,ops,base,retained,pure,rho:initial}=labSetup(c);let rho=initial,start=0,previous=null;
+  const {n,d,ops,base,retained,pure,rho:initial,local,digits}=labSetup(c);let rho=initial,start=0,previous=null;
+  const components=withSpectra&&labComponents(c,local,digits,d);
   const t=labTimes(c),r={t,stage:[],sx:[],sy:[],sz:[],occupation:Array.from({length:c.N},()=>[]),spinEntropy:[],pure,distance:{x:[],y:[],z:[]},backflow:{x:0,y:0,z:0},retained:{value:retained,level:retained<.95?'red':retained<.99?'amber':'green'},norm:[],stageEnergy:[]};
   const b=[1,Math.sin(c.spin.theta)*Math.cos(c.spin.phi),Math.sin(c.spin.theta)*Math.sin(c.spin.phi),Math.cos(c.spin.theta)];let cursor=0;
   if(withSpectra)r.spectra=[];
@@ -166,7 +229,7 @@ function labCalculate(c,onProgress,requested,withSpectra=false){
             if(!preparation)preparation=labSelect(initial,b,n);
             state={re:labTransform(preparation.re,v,n),im:labTransform(preparation.im,v,n)};
           }
-          r.spectra.push(labSpectrum(e,state,ob[3].re));
+          r.spectra.push(labSpectrum(e,state,ob[3],v,components,c.drive));
         }
       }
       const times=indices.map(i=>t[i]-start),step=t.at(-1)/(c.samples-1);

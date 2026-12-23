@@ -11,12 +11,14 @@
 <a class="skip" href="#parameters">Skip to experiment controls</a>
 <nav aria-label="Lab">
   <a class="brand" href="#experiment"><svg width="48" height="24" viewBox="0 0 48 24" aria-hidden="true"><path d="M1 12H47" stroke="currentColor"/><circle cx="9" cy="12" r="8" fill="none" stroke="currentColor"/><circle cx="9" cy="12" r="4" fill="currentColor"/><circle cx="26" cy="12" r="4" fill="currentColor"/><circle cx="41" cy="12" r="4" fill="currentColor"/></svg> Clos 2016 <span>/ Lab</span></a>
-  <div class="links"><a href="#spectra">Spectra</a><a href="#mps">Longer chains</a><a href="#model">Model</a><a href="#notes">Notes</a></div>
+  <div class="version"><b>v/* PAGE_VERSION */</b> <time datetime="/* PAGE_UTC */">/* PAGE_DATE */</time></div>
+  <div class="links"><a href="#spectra">Spectra</a><a href="#mps">4–5 ions</a><a href="#model">Model</a><a href="#reading">Reading</a><a href="#notes">Notes</a></div>
 </nav>
 <main id="experiment">
 <header>
   <h1>Spin–phonon dynamics</h1>
-  <p>A laser flips the spin of one trapped ion. How does the motion of the chain change the spin’s oscillations?<sup><a href="#n1" aria-label="Source, note 1">1</a></sup></p>
+  <p>Can a spin settle down in an isolated system? Two laser beams flip one ion’s spin and give the chain a tiny kick. As the ions vibrate together, the spin can lose its regular rhythm and later recover it.<sup><a href="#n1" aria-label="Source, note 1">1</a></sup></p>
+  <div class="tour"><b>Start with two ions.</b> Watch the <a href="#trace">spin trace</a>, then <a href="#parameters">set all Δ to zero</a> and run again. <a href="#reading">New to spin? Start here ↓</a></div>
   <p id="build-warning" class="warning" hidden>Development preview. The engine is a stub with made-up numbers. Do not interpret these curves.</p>
   <noscript>Enable JavaScript to calculate the curves locally. The model and notes are available below.</noscript>
 </header>
@@ -25,7 +27,7 @@
     <div class="trap">
       <div class="trap-head"><h2>Ion chain</h2><label>Show mode <select id="axial" aria-label="Show axial mode in the diagram"></select></label></div>
       <div id="chain"></div>
-      <p id="motion"></p>
+      <p id="motion"></p><a class="trap-note" href="#n1">What do the beams and arrows show?</a>
     </div>
     <div class="trace">
       <div class="row"><h2>Spin along <i>z</i></h2><a href="#model">How it works ↓</a></div>
@@ -45,7 +47,12 @@
       <div class="row helpers"><button type="button" class="link" id="resonant">Set all Δ to zero</button><span id="duration"></span></div>
     </fieldset>
     <details id="settings">
-      <summary>Initial state &amp; numerical settings</summary>
+      <summary>Initial state, masses &amp; numerical settings</summary>
+      <label class="stack">Ion masses and recoil<select id="mass">
+        <option value="mixed">²⁵Mg⁺ + ²⁶Mg⁺ · Raman geometry</option>
+        <option value="equal">Equal masses · same optics</option>
+        <option value="legacy">Equal masses · v0.2 calibration</option>
+      </select></label><a href="#isotopes">How do isotopes affect the motion?</a>
       <fieldset><legend>Initial spin</legend><p>θ = 0 is UP (+z). θ = π is DOWN (−z). The azimuth φ sets the direction in the x–y plane.</p><div class="controls">
         <label>Polar θ (rad)<input id="theta" type="number" min="0" max="3.141592653589793" step="any" value="0" required></label>
         <label>Azimuth φ (rad)<input id="phi" type="number" step="any" value="0" required></label>
@@ -67,7 +74,7 @@
 <section id="spectra" class="chapter" aria-labelledby="spectral-title">
   <div class="row"><h2 id="spectral-title">Spectra at three detunings</h2><a href="#parameters">Edit detunings ↑</a></div>
   <p class="lead">What would happen if you held the drive at one detuning? Each spectrum starts with the same initial state. The time trace above carries the state from one stage to the next.</p>
-  <p id="spectral-status" role="status">Run the experiment to see both spectral densities.</p>
+  <p id="spectral-status" role="status">Run the experiment to see both line spectra.</p>
   <div id="spectral-results" hidden>
     <div class="row spectrum-options">
       <div class="links"><label>Range <select id="extent"><option value="main">Main peaks (≥99.9% of weight)</option><option value="all">Full spectrum</option></select></label>
@@ -82,6 +89,10 @@
         <div id="gaps"></div>
       </section>
     </div>
+    <section class="metrics"><h3>How much does the spin fluctuate?</h3>
+      <p>Compare the first few oscillations with the long-time prediction. A larger effective dimension means more levels carry appreciable weight.</p>
+      <div id="metrics"></div>
+      <a href="#spectral-model">How are fluctuations and dimensions defined?</a></section>
     <details id="peak-list"><summary>Strongest individual lines and their weights</summary><div id="peak-table"></div></details>
   </div>
 </section>
@@ -107,32 +118,53 @@
 
 <section id="mps" class="chapter" aria-labelledby="long-title">
   <div class="row"><h2 id="long-title">Longer ion chains</h2><a href="#n5">MPS method &amp; benchmarks ↓</a></div>
-  <p class="lead">Try four or five axial modes with a matrix product state (MPS). This short simulation starts with spin up and all modes in their ground states. It calculates only the spin along <i>z</i>.<sup><a href="#n5" aria-label="MPS limitations, note 5">5</a></sup></p>
+  <p class="lead">Start with the four or five axial modes of the 2016 experiment. Compare a resonant drive with a detuned one over 13 drive periods. The matrix product state (MPS) calculation tracks ⟨σ<sub>z</sub>⟩.<sup><a href="#n5" aria-label="MPS limitations, note 5">5</a></sup></p>
   <div class="workbench">
     <div class="instrument"><div class="trap">
       <div class="trap-head"><h3>Axial motion</h3><label>Mode <select id="mps-axial" aria-label="Show axial mode in the MPS diagram"></select></label></div>
-      <div id="mps-chain"></div><p id="mps-motion"></p></div>
-      <div class="trace"><h3>Spin along <i>z</i> · MPS preview</h3><div id="mps-trace" class="signal"><p>Run the preview to see the spin trace.</p></div>
+      <div id="mps-chain"></div><p id="mps-motion"></p><a class="trap-note" href="#isotopes">Compare isotope models ↓</a></div>
+      <div class="trace" id="mps-output"><h3>Spin along <i>z</i> · MPS preview</h3><div id="mps-trace" class="signal"><p>Choose a preparation and run the preview to see the spin trace.</p></div>
         <div id="mps-probe" hidden><label for="mps-sample" class="sr">Inspect spin in the MPS preview</label><input id="mps-sample" type="range" min="0" max="1" value="0"><output id="mps-readout" for="mps-sample"></output></div>
-        <p id="mps-diagnostics"></p><p id="mps-diff"></p>
+        <p id="mps-window"></p><p id="mps-refinement"></p><p id="mps-diagnostics"></p><p id="mps-diff"></p>
       </div>
     </div>
     <form class="panel" id="mps-form" aria-label="Matrix product state simulation">
-      <div class="row"><h3>Ground-state example</h3><button class="link" type="button" id="copy">Copy Δ from above</button></div>
+      <div class="row"><h3>Choose a preparation</h3><button class="link" type="button" id="mps-reset">Reset Fig. 2a</button></div>
       <div class="controls"><label>Ions <select id="mps-n"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option></select></label>
-      <label>Total drive periods <input id="periods" type="number" value="3" min="0.1" max="13" step="any" required></label></div>
-      <p id="mps-setup"></p>
-      <fieldset><legend>Three equal stages · detuning Δ (MHz)</legend><div class="controls" id="mps-detunings"></div></fieldset>
-      <details><summary>Accuracy &amp; compression</summary>
-        <p>Raise one setting at a time. Repeat the run to compare the two spin traces at shared times.</p>
-        <div class="controls"><label>Cutoff <input id="mps-nc" type="number" min="3" max="10" step="1" value="6" required></label>
-        <label>Bond cap <input id="bond" type="number" min="2" max="16" step="1" value="10" required></label>
-        <label>Steps / period <input id="steps" type="number" min="16" max="128" step="1" value="96" required></label></div>
+      <label>Drive periods <input id="periods" type="number" value="13" min="0.1" max="13" step="any" required></label></div>
+      <label class="stack">Detuning protocol<select id="protocol">
+        <option value="a">Fig. 2a · on resonance (Δ = 0)</option>
+        <option value="b">Fig. 2b · approximate (Δ = Ω)</option>
+        <option value="custom">Three equal stages · editable</option>
+      </select></label>
+      <fieldset id="custom" hidden><legend>Stage detuning Δ (MHz)</legend><div class="controls" id="mps-detunings"></div>
+      <button class="link" type="button" id="copy">Copy Δ from above</button></fieldset>
+      <label class="stack">Initial motion<select id="mps-start">
+        <option value="thermal">Thermal · Table III means</option>
+        <option value="vacuum">Vacuum · zero phonons</option>
+        <option value="excited">One phonon per mode</option>
+      </select></label>
+      <p id="mps-setup"></p><p id="mps-calibration"></p>
+      <p id="mps-caution" class="caution"></p>
+      <details id="mps-settings"><summary>Masses, accuracy &amp; compression</summary>
+        <label class="stack">Ion masses and recoil<select id="mps-mass">
+        <option value="mixed">²⁵Mg⁺ + ²⁶Mg⁺ · Raman geometry</option>
+        <option value="equal">Equal masses · same optics</option>
+        <option value="legacy">Equal masses · v0.2 calibration</option>
+      </select></label>
+        <p>Change one setting and rerun to compare at shared times. Cutoff limits phonons in each mode. The bond cap limits the correlations the calculation can keep.</p>
+        <div class="controls"><label>Cutoff <input id="mps-nc" type="number" min="3" max="10" step="1" value="10" required></label>
+        <label>Bond cap <input id="bond" type="number" min="2" max="16" step="1" value="12" required></label>
+        <label>Steps / period <input id="steps" type="number" min="16" max="128" step="1" value="48" required></label></div>
+        <label id="refine-option" class="check" hidden><input type="checkbox" id="refine" checked> Compare two time steps and export the extrapolated vacuum trace</label>
+        <label id="vector-option" class="check" hidden><input type="checkbox" id="vector"> Check against an uncompressed state vector at the same cutoff and step size</label>
+        <p>Changing the initial motion restores its numerical defaults. The state-vector check is available for pure states at cutoffs up to 6.</p>
       </details>
+      <button class="link" type="button" id="vacuum">Load the 3-period vacuum benchmark</button>
       <div class="actions"><button id="mps-run" type="submit">Run MPS</button><button id="mps-stop" type="button" disabled>Stop</button></div>
       <progress id="mps-progress" value="0" max="1" aria-label="MPS progress"></progress>
       <p id="mps-status" role="status">Ready to run locally.</p>
-      <button id="mps-save" class="link" type="button" disabled>Download MPS record (JSON)</button>
+      <a href="#mps-output">Inspect trace</a> · <button id="mps-save" class="link" type="button" disabled>Download MPS record (JSON)</button>
     </form>
   </div>
 </section>
@@ -155,6 +187,11 @@
       <p>Here t is in µs. The drive period is τ<sub>S</sub> = 1/Ω. The default sequence spans about 13 periods. A switch changes Δ and preserves the joint state.</p>
     </div>
   </div>
+  <section id="isotopes"><h3>Why the isotope matters</h3>
+    <p>The ions carry the same charge. The lighter ²⁵Mg⁺ responds more to a given force. Changing the masses changes the frequencies, the pattern of motion and the kick felt by the spin. Try the equal-mass setting with the same optics to isolate this effect.<sup><a href="#n1">1</a></sup></p>
+    <p class="math">ηⱼ = |Δk| b₀ⱼ √[ℏ / (2m₀ · 2πνⱼ)]</p>
+    <p>Here b₀ⱼ is the spin ion’s component of the normalized mass-weighted mode, m₀ its mass and νⱼ the mode frequency in Hz. The two beams give |Δk| ≈ √2 · 2π/λ. Each model fixes the lowest mode at the Table III frequency.</p>
+  </section>
   <details><summary>Mode frequencies and couplings for all five chains</summary><div id="mode-table"></div></details>
   <section id="spectral-model"><h3>How to read the spectra</h3>
     <p>For each Δ, diagonalize H/h to obtain levels εᵢ in MHz. Each chart groups discrete lines into equal-width bins and divides the summed weights by the bin width. The vertical scale is shared across detunings within each chart.</p>
@@ -162,6 +199,9 @@
       <div><h4>Energy probability density</h4><p class="math">P(ε) = ∑ᵢ ρᵢᵢ δ(ε − εᵢ)</p><p>ρ is the prepared state in that energy basis. All populations sum to one. The plotted energies use the rotating frame and can be negative.</p></div>
       <div><h4>One-sided spin power density</h4><p class="math">S<sub>z</sub>(f) = ∑<sub>g &gt; 0</sub> 2 |A<sub>g</sub>|² δ(f − g)</p><p>For each positive gap g = εⱼ − εᵢ, add the complex amplitudes ρᵢⱼ ⟨j|σ<sub>z</sub>|i⟩ to get A<sub>g</sub>. This gives the oscillatory part of a fixed-detuning signal.<sup><a href="#n6" aria-label="Spectrum conventions, note 6">6</a></sup></p></div>
     </div>
+    <h4>Fluctuations and effective dimensions</h4>
+    <p>δ∞ is the square root of the total oscillatory power before the line-list cutoff. δ₁–₁₃ is the sample standard deviation over 97 equally spaced times from 1 to 13 drive periods at fixed Δ. These times are independent of the editable stage durations.</p>
+    <p>For each pure component α of the preparation, count the occupied levels as 1/∑ᵢ |⟨i|α⟩|⁴. D<sub>eff</sub> averages this count with preparation probabilities, as in Eq. (5). D<sub>mix</sub> = 1/∑ᵢ ρᵢᵢ² counts levels after mixing. They can differ for a thermal start. A dash means unresolved degeneracies or an undefined time window.</p>
     <a href="#spectra">Back to the spectra ↑</a>
   </section>
 </section>
@@ -169,15 +209,34 @@
 <footer id="notes">
   <div class="row"><h2>Sources &amp; notes</h2><a href="#experiment">Back to top ↑</a></div>
   <ol>
-    <li id="n1"><b>Experiment.</b> Clos et al., <a href="https://doi.org/10.1103/PhysRevLett.117.170401" rel="noreferrer">Phys. Rev. Lett. 117, 170401 (2016)</a>. This is a new calculation. It uses neither the paper’s time series nor its code. Presets use central values from Supplemental Material, Table SIII (<a href="https://arxiv.org/pdf/1509.07712#page=12" rel="noreferrer">preprint Table III</a>). The addressed end ion is ²⁵Mg⁺, the other ions ²⁶Mg⁺. The axial model assumes equal masses. Choosing a mode changes only the illustration. Arrows show one phase of a mode, with exaggerated displacements.</li>
+    <li id="n1"><b>Experiment.</b> Clos et al., <a href="https://doi.org/10.1103/PhysRevLett.117.170401" rel="noreferrer">Phys. Rev. Lett. 117, 170401 (2016)</a>. This is a new calculation. It uses neither the paper’s time series nor its code. Presets use central values from Supplemental Material, Table SIII (<a href="https://arxiv.org/pdf/1509.07712#page=12" rel="noreferrer">preprint Table III</a>). We model a ²⁵Mg⁺ spin at the right end as drawn in <a href="https://arxiv.org/pdf/1509.07712#page=3" rel="noreferrer">Fig. 2</a>, with ²⁶Mg⁺ spectators. This ordering is an assumption. The <a href="https://arxiv.org/pdf/1509.07712#page=11" rel="noreferrer">perpendicular Raman beams</a> RR and BR are both ultraviolet (≈279.61 nm). Their difference vector lies along the trap. BD and the superimposed repump beams RP1 and RP2 serve preparation or detection and are omitted during the drive. The drawing chooses the positive direction. Arrows mark rays through the spin. The beam waists of about 55 µm exceed the chain length. Colors and widths are schematic. Both beams illuminate the chain. Only ²⁵Mg⁺ has the selected hyperfine transition. Arrows exaggerate one phase of a mode. Choosing a mode affects only the drawing. The <a href="https://github.com/uwarring82/clos-2016-lab/blob/main/lab/AXIAL.md" rel="noreferrer">mass model</a> gives highest-to-lowest ratios of 3.039 and 3.658 for four and five ions, slightly below 3.05(1) and 3.67(1) in Table III. The v0.2 model assumes equal masses and a single-ion η of 0.54.</li>
     <li id="n2"><b>Conventions.</b> The paper’s prepared |↓⟩ (F = 3) corresponds here to σ<sub>z</sub> = +1, UP. The symbols νⱼ, Δ and Ω denote ωⱼ/(2π), ω<sub>z</sub>/(2π) and Ω<sub>paper</sub>/(2π) in MHz. The editable 0, +0.700 and −0.700 MHz examples follow a <a href="https://github.com/uwarring82/clos-prl-2016-sandbox/blob/099835436740b133afcdbc36ff093828436f3f5c/notes/2026-12-19-spin-benchmark-plan.md" rel="noreferrer">one- and two-ion numerical benchmark</a>. Negative detuning is a sign check outside the experimental scan. Applying these stages in sequence or to larger chains is exploratory.</li>
     <li id="n3"><b>Finite basis.</b> Each mode retains states 0 through n<sub>c</sub> inclusive. The dense solver compares n<sub>c</sub> with n<sub>c</sub> − 2 (three ions use n<sub>c</sub> − 1). The maximum change is green below 0.01, amber below 0.05, otherwise red. Occupation changes are divided by max(1, occupation). A missing comparison is marked red. Retained initial probability is amber below 0.99 and red below 0.95. These checks do not establish convergence. For three ions the cutoff is 6 here, compared with 9–20 in the paper. Spectra use the larger basis only.</li>
     <li id="n4"><b>Open-system measures.</b> Spin entropy quantifies bipartite entanglement only for a pure joint state. Logarithmic negativity uses the spin versus all modes. The largest summed increase among the three pairs is a lower bound on the Breuer–Laine–Piilo information backflow measure over the sampled window. Finite sampling can miss increases.</li>
-    <li id="n5"><b>Matrix product states.</b> The browser evolves a pure state with a symmetric time split, exponentiating the truncated position operator. The dense solver keeps a submatrix of a larger displacement matrix. The bond cap limits the number of Schmidt coefficients kept per split. Discarded squared weights diagnose compression alone. The <a href="https://github.com/uwarring82/clos-prl-2016-sandbox/blob/099835436740b133afcdbc36ff093828436f3f5c/bench/methods/CAP96.md" rel="noreferrer">preliminary thermal benchmarks</a> used different initial states and larger bonds. See the <a href="https://github.com/uwarring82/clos-2016-lab/blob/main/lab/MPS.md" rel="noreferrer">browser solver checks</a>.</li>
+    <li id="n5"><b>Matrix product states.</b> The Fig. 2 settings use a fixed drive with the Table III means. The paper omits its five-ion numerical curve because of cutoff uncertainty. The traces here are new calculations. Panel b uses Δ = Ω as an approximation. The browser represents a thermal mixture by pairing each mode with an auxiliary copy. Vacuum starts with all modes in their ground states. Both use a symmetric time split and exponentiate the truncated position operator. The dense solver keeps a submatrix of a larger displacement matrix. The bond cap limits the number of Schmidt coefficients kept per split. Discarded squared weights diagnose compression alone. The <a href="https://github.com/uwarring82/clos-prl-2016-sandbox/blob/099835436740b133afcdbc36ff093828436f3f5c/bench/methods/CAP96.md" rel="noreferrer">preliminary thermal benchmarks</a> used larger bonds. For the mixed-isotope thermal presets, raising the cap from 12 to 16 changes ⟨σz⟩ by up to 0.038 (four ions) and 0.027 (five) on resonance, or 0.043 and 0.042 at Δ = Ω. These changes do not bound the error. The optional vacuum estimate uses a correction of magnitude |fine − coarse|/3, assuming second-order time error dominates. The <a href="https://github.com/uwarring82/clos-2016-lab/blob/main/lab/REVIEW-1.md" rel="noreferrer">review checks</a> use the earlier equal-mass benchmark. See the <a href="https://github.com/uwarring82/clos-2016-lab/blob/main/lab/MPS.md" rel="noreferrer">browser solver checks</a>.</li>
     <li id="n6"><b>Discrete spectra.</b> The fixed-detuning spectra describe the prepared system, distinct from a bath spectral density or a Fourier transform of the switched trace. Gaps within 10⁻¹⁰ MHz are grouped, with zero frequency excluded. At most 10⁻⁸ of nonzero-frequency power is dropped from the line list. The chart range and bins affect only the display. The record includes all retained lines.</li>
     <li><b>Software.</b> <a href="https://github.com/uwarring82/clos-2016-lab" rel="noreferrer">Source code and test instructions</a> · <a href="https://github.com/uwarring82/clos-2016-lab/blob/main/PROVENANCE.md" rel="noreferrer">Provenance</a>. AI-authored with OpenAI Codex and Claude, exploratory, not reviewed by a person. Code MIT, text and figures CC BY 4.0.</li>
     <li><b>Privacy.</b> GitHub, which hosts this page, logs visitor IP addresses. The lab runs locally and saves a file only on request. Following a reference opens an external site.</li>
   </ol>
+  <section id="reading" class="chapter">
+    <div class="row"><h2>Where to read next</h2><a href="#experiment">Back to the lab ↑</a></div>
+    <div class="books">
+      <section><h3>Textbooks</h3>
+        <p><a href="https://www.feynmanlectures.caltech.edu/III_06.html" rel="noreferrer">Feynman, Leighton &amp; Sands · Spin One-Half</a><br>Why are there only two possible results when you measure a spin?</p>
+        <p><a href="https://academic.oup.com/book/27757" rel="noreferrer">Breuer &amp; Petruccione · The Theory of Open Quantum Systems</a><br>How do you describe just the spin when it shares information with its surroundings?</p>
+      </section>
+      <section><h3>Review articles</h3>
+        <p><a href="https://doi.org/10.1103/RevModPhys.75.281" rel="noreferrer">Leibfried et al. (2003)</a><br>How light couples an ion’s internal states to motion.</p>
+        <p><a href="https://arxiv.org/abs/1503.07538" rel="noreferrer">Gogolin &amp; Eisert (2016)</a><br>When equilibration leads to thermalization.</p>
+        <p><a href="https://arxiv.org/abs/1008.3477" rel="noreferrer">Schollwöck (2011)</a><br>How matrix product states encode correlations.</p>
+      </section>
+      <section><h3>Milestone papers</h3>
+        <p><a href="https://doi.org/10.1103/PhysRevA.43.2046" rel="noreferrer">Deutsch (1991)</a> and <a href="https://doi.org/10.1103/PhysRevE.50.888" rel="noreferrer">Srednicki (1994)</a><br>How individual energy eigenstates can give thermal predictions.</p>
+        <p><a href="https://doi.org/10.1103/PhysRevLett.76.1796" rel="noreferrer">Meekhof et al. (1996)</a><br>Preparing nonclassical motion in a trapped ion.</p>
+        <p><a href="https://doi.org/10.1103/PhysRevLett.117.170401" rel="noreferrer">Clos et al. (2016)</a><br>Following a spin as the number of modes increases.</p>
+      </section>
+    </div>
+  </section>
 </footer>
 </main>
 <script id="bundle" type="application/json">/* PAGE_BUNDLE */</script>

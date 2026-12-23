@@ -34,6 +34,9 @@ function harness(source = bundle.worker) {
   }
   elements.get('ions').value = '2';
   elements.get('mps-n').value = '4';
+  elements.get('mass').value = elements.get('mps-mass').value = 'mixed';
+  elements.get('protocol').value = 'a';
+  elements.get('mps-start').value = 'thermal';
   elements.get('bins').value = '80';
   elements.get('extent').value = 'main';
   elements.get('bundle').textContent = JSON.stringify({...bundle, worker:source});
@@ -59,7 +62,7 @@ function harness(source = bundle.worker) {
   return {$, workers, downloads, resize:w => {width = w; resize();}, run:() => $('parameters').onsubmit({preventDefault(){}}),
     close:() => workers.forEach(w=>w.terminate())};
 }
-async function until(predicate, timeout=120000) {
+async function until(predicate, timeout=240000) {
   const end = Date.now()+timeout;
   while (!predicate()) {if (Date.now()>end) throw Error('Timed out'); await new Promise(resolve=>setTimeout(resolve,10));}
 }
@@ -81,6 +84,9 @@ test('C1/C5/C6: default run, presets, flags, common axes and pure-state labels',
       assert.match(h.$('status').textContent, /complete/i);
       const config = JSON.parse(JSON.stringify(h.workers.at(-1).lastMessage.config));
       assert.deepEqual(config.omega, bundle.presets[N-1].omega);
+      assert.equal(config.massModel,'mixed');
+      assert.deepEqual(config.masses,bundle.axial[N-1].masses);
+      assert.equal(h.$('metrics').children[0].children[2].children.length,3);
       assert.equal(config.spin.theta, 0);
       assert.equal(config.modes.length, N);
       assert.deepEqual(config.modes.map(m=>m.nbar), bundle.presets[N-1].nbar);
@@ -130,6 +136,7 @@ test('C1/C5/C6: default run, presets, flags, common axes and pure-state labels',
     await h.$('download').onclick();
     const record = JSON.parse(h.downloads[0].text);
     assert.equal(record.engineVersion, bundle.engineVersion);
+    assert.deepEqual(record.release,bundle.release);
     assert.equal(record.config.modes[0].type, 'fock');
     assert.equal(record.resultSha256, createHash('sha256').update(JSON.stringify(record.result)).digest('hex'));
     const validate = value => execFileSync(process.env.PYTHON || 'python3', [path.join(root, 'tools/validate_record.py')], {input:JSON.stringify(value), stdio:['pipe','pipe','pipe']});
@@ -171,6 +178,8 @@ test('MPS worker is independent, permits longer chains, and records the physical
   try {
     h.$('mps-n').value='5'; h.$('mps-n').onchange();
     assert.equal(h.$('mps-axial').children.length,5);
+    h.$('vacuum').onclick();
+    h.$('vector').checked=true;
     h.$('mps-form').onsubmit({preventDefault(){}});
     await until(()=>!h.$('mps-run').disabled);
     assert.match(h.$('mps-status').textContent,/complete/i);
@@ -179,7 +188,13 @@ test('MPS worker is independent, permits longer chains, and records the physical
     const record = JSON.parse(h.downloads[0].text);
     assert.equal(record.config.N,5);
     assert.ok(record.config.modes.every(m=>m.type==='fock'&&m.n===0));
-    assert.deepEqual(record.config.omega,bundle.axial[4].omega);
+    assert.deepEqual(record.config.omega,bundle.axial[4].equal.omega);
+    assert.deepEqual(record.config.eta,bundle.axial[4].equal.eta);
+    assert.equal(record.config.massModel,'legacy');
+    assert.deepEqual(record.release,bundle.release);
+    assert.equal(record.result.refinement.sz.length,145);
+    assert.ok(Math.abs(record.result.refinement.sz[144]-.14453455275448)<5e-7);
+    assert.ok(record.result.vector.maxDifference<1e-5);
     assert.equal(record.result.sz.length,289);
     assert.equal(record.method,'pure-state-mps');
     assert.equal(record.engineVersion,bundle.mpsVersion);
@@ -187,5 +202,46 @@ test('MPS worker is independent, permits longer chains, and records the physical
     h.$('mps-form').onsubmit({preventDefault(){}});
     await until(()=>!h.$('mps-run').disabled);
     assert.match(h.$('mps-diff').textContent,/145 shared/);
+  } finally { h.close(); }
+});
+
+test('Thermal figure settings track drive and isotope choices. Switching preparations clears comparisons',async()=>{
+  const h=harness();
+  try {
+    assert.equal(+h.$('periods').value,13);
+    h.$('periods').value='.125';
+    const submit=async()=>{
+      h.$('mps-form').onsubmit({preventDefault(){}});
+      await until(()=>!h.$('mps-run').disabled);
+      assert.match(h.$('mps-status').textContent,/complete/i);
+      h.$('mps-save').onclick();
+      return JSON.parse(h.downloads.at(-1).text);
+    };
+    const a=await submit();
+    assert.equal(a.method,'locally-purified-mps');
+    assert.deepEqual(a.config.modes.map(m=>m.nbar),[.7,1,1,1]);
+    assert.ok(a.config.stages.every(s=>s.det===0));
+    assert.deepEqual(a.config.eta,bundle.axial[3].eta);
+    assert.deepEqual([a.config.nc,a.config.bond,a.config.stepsPerPeriod],[10,12,48]);
+    h.$('protocol').value='b'; h.$('mps-n').value='5'; h.$('mps-n').onchange();
+    const b=await submit();
+    assert.deepEqual(b.config.modes.map(m=>m.nbar),[.2,1,1.1,.7,2.3]);
+    assert.ok(b.config.stages.every(s=>s.det===1.58));
+    assert.ok(Math.abs(b.result.retained-.97981)<.00001);
+    assert.equal(h.$('mps-diff').textContent,'');
+    h.$('mps-mass').value='equal';h.$('mps-mass').onchange();
+    const e=await submit();
+    assert.deepEqual(e.config.eta,bundle.axial[4].equalOpticalEta);
+    assert.equal(h.$('mps-diff').textContent,'');
+    h.$('mps-start').value='excited';h.$('mps-start').onchange();
+    const f=await submit();
+    assert.ok(f.config.modes.every(m=>m.n===1));
+    h.$('mps-n').value='1';h.$('mps-reset').onclick();
+    const g=await submit();
+    const slice=g.result.sz.filter((_,i)=>i>=48 && i%6===0);
+    assert.equal(g.result.window.count,97);
+    assert.equal(g.result.window.mean,slice.reduce((a,b)=>a+b)/97);
+    assert.ok(g.result.window.sd>0);
+    assert.equal(h.$('mps-diff').textContent,'');
   } finally { h.close(); }
 });

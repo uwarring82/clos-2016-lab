@@ -24,7 +24,7 @@ test('one-ion signed detunings agree with independent diagonalization',()=>{
   const c=config(), r=run(c);
   assert.equal(r.spectra.length,3);
   r.spectra.forEach((s,i)=>{
-    for(const a of Object.values(s))assert.ok(Array.isArray(a)&&a.every(Number.isFinite));
+    for(const a of [s.energy,s.weight,s.frequency,s.power])assert.ok(Array.isArray(a)&&a.every(Number.isFinite));
     assert.equal(s.energy.length,34);
     assert.equal(s.weight.length,34);
     assert.equal(s.frequency.length,s.power.length);
@@ -36,6 +36,7 @@ test('one-ion signed detunings agree with independent diagonalization',()=>{
     const peak=s.weight.indexOf(Math.max(...s.weight));
     const line=s.power.indexOf(Math.max(...s.power));
     const [e,w,f,p,total]=expected[i];
+    close(s.deltaInfinity**2,total);
     close(s.energy[peak],e);close(s.weight[peak],w);
     close(s.frequency[line],f);close(s.power[line],p);
     const fraction=sum(s.power)/total;
@@ -55,6 +56,7 @@ test('uncoupled thermal ladder adds equal gaps coherently, including spin phase'
       close(s.frequency[0],gap);
       // +z gives a cosine of amplitude (Ω/gap)², +y a sine of amplitude Ω/gap.
       close(s.power[0],.5*(c.drive/gap)**(theta===0?4:2));
+      close(s.deltaInfinity,Math.sqrt(s.power[0]));
     });
   }
 });
@@ -65,6 +67,8 @@ test('spectra ignore switch times, stage order and the sampling grid',()=>{
   const a=run(c).spectra;
   const b=run({...c,samples:17,stages:c.stages.slice().reverse().map(s=>({...s,duration:1}))}).spectra.reverse();
   a.forEach((s,i)=>{
+    for(const key of ['deltaInfinity','deltaWindow','dEff','dMix'])close(s[key],b[i][key]);
+    close(s.dEff,s.dMix); // single pure component
     for(const key of ['energy','weight','frequency','power']){
       assert.equal(s[key].length,b[i][key].length);
       s[key].forEach((x,j)=>close(x,b[i][key][j]));
@@ -76,6 +80,52 @@ test('constant spin-z signal has no positive-frequency lines',()=>{
   for(const s of run(config({drive:0})).spectra){
     assert.deepEqual(s.frequency,[]);
     assert.deepEqual(s.power,[]);
+    assert.equal(s.deltaInfinity,0);
+    assert.equal(s.deltaWindow,null);
     close(sum(s.weight),1);
   }
+});
+
+test('withhold basis-dependent participation numbers for degenerate spin pairs',()=>{
+  const [zero,positive]=run(config({drive:0})).spectra;
+  assert.equal(zero.dEff,null);
+  assert.equal(zero.dMix,null);
+  close(positive.dEff,1);
+  assert.ok(positive.dMix>1);
+});
+
+test('fluctuation and participation metrics for legacy thermal and coherent preparations',()=>{
+  // Independent NumPy/SciPy diagonalization in the complex physical basis.
+  // Columns D_eff, D_mix, sample SD at (1+k/8) periods, infinite-time SD.
+  const p=require('../explorer/preset2.json').config;
+  const thermal=p.nbar.map(nbar=>({type:'thermal',nbar}));
+  const check=(extra,expected)=>{
+    const c=config({N:2,eta:p.eta,omega:p.omega,drive:p.drive,...extra});
+    run(c).spectra.forEach((s,i)=>{
+      const actual=[s.dEff,s.dMix,s.deltaWindow,s.deltaInfinity];
+      actual.forEach((value,k)=>close(value,expected[i][k],2e-10));
+      close(s.dMix,1/sum(s.weight.map(x=>x*x)));
+      assert.ok(s.dEff<s.dMix);
+    });
+  };
+  check({nc:10,modes:thermal},[
+    [3.661328875335,11.379013794013,.198513026550,.193530316887],
+    [4.519254946919,14.315303374875,.130141140142,.140126231586],
+    [2.977799634594, 7.544209879705,.098231947472,.105974900993]
+  ]);
+  check({nc:3,modes:[thermal[0],{type:'coherent',abs:.7,arg:.3}],spin:{theta:1.1,phi:-.6}},[
+    [7.246828429144,10.039338631372,.275850404064,.215610647940],
+    [7.919077757547,10.743951988615,.179463267261,.210010217911],
+    [7.236729232347, 9.734981814465,.241745704823,.214048571253]
+  ]);
+});
+
+test('fixed-detuning window uses the same sample SD as a run without switching',()=>{
+  const drive=.73;
+  const c=config({drive,samples:105,nc:5,stages:[4,4,5].map(periods=>({det:.27,duration:periods/drive}))});
+  const r=run(c), window=r.sz.slice(8);
+  assert.equal(window.length,97);
+  const mean=sum(window)/window.length;
+  const sd=Math.sqrt(sum(window.map(x=>(x-mean)**2))/(window.length-1));
+  for(const s of r.spectra)close(s.deltaWindow,sd);
 });

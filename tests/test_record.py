@@ -34,6 +34,15 @@ class RecordTests(unittest.TestCase):
             self.assertAlmostEqual(sum(sample['weight']), 1)
             self.assertEqual(len(sample['frequency']), len(sample['power']))
             self.assertGreater(len(sample['power']), 0)
+            self.assertGreater(sample['deltaInfinity'], 0)
+            self.assertGreater(sample['deltaWindow'], 0)
+            self.assertAlmostEqual(sample['dEff'], sample['dMix'])
+        # Version 0.2.0 included line arrays without the four summary metrics.
+        original = copy.deepcopy(record)
+        for sample in original['result']['spectra']:
+            for key in ('deltaInfinity', 'deltaWindow', 'dEff', 'dMix'):
+                del sample[key]
+        validate(original, schema)
         # Older records omit the entire comparison. Constant spin traces have
         # no nonzero-frequency lines, but still have populated energy levels.
         legacy = copy.deepcopy(record)
@@ -46,6 +55,10 @@ class RecordTests(unittest.TestCase):
         for sample in constant['result']['spectra']:
             self.assertEqual(sample['frequency'], [])
             self.assertEqual(sample['power'], [])
+            self.assertEqual(sample['deltaInfinity'], 0)
+            self.assertIsNone(sample['deltaWindow'])
+        self.assertIsNone(constant['result']['spectra'][0]['dEff'])
+        self.assertIsNone(constant['result']['spectra'][0]['dMix'])
         self.assertIsNone(result['flags']['sx']['diff'])
         self.assertEqual(result['flags']['sx']['reason'], 'not checked')
         for path, value in [(('config', 'N'), 4), (('result', 'sx'), ['bad']),
@@ -60,6 +73,11 @@ class RecordTests(unittest.TestCase):
                             (('result', 'spectra', 1, 'weight', 0), 1.01),
                             (('result', 'spectra', 1, 'frequency', 0), 0),
                             (('result', 'spectra', 2, 'power', 0), -.01),
+                            (('result', 'spectra', 1, 'deltaInfinity'), None),
+                            (('result', 'spectra', 1, 'deltaInfinity'), -.01),
+                            (('result', 'spectra', 1, 'deltaWindow'), -.01),
+                            (('result', 'spectra', 1, 'dEff'), 0),
+                            (('result', 'spectra', 1, 'dMix'), 'bad'),
                             (('result', 'spectra', 2, 'extra'), 0)]:
             broken = copy.deepcopy(record)
             target = broken
@@ -76,5 +94,31 @@ class RecordTests(unittest.TestCase):
         for key in record:
             broken = dict(record)
             del broken[key]
+            with self.subTest(missing=key), self.assertRaises(ValueError):
+                validate(broken, schema)
+
+    def test_release_and_mass_model(self):
+        schema = json.loads((ROOT / 'schema/run-record.json').read_text())
+        config = dict(N=2, nc=3, omega=[.707, 1.225], eta=[.38, .29], drive=.95,
+                      stages=[dict(det=d, duration=.1) for d in (0, .7, -.7)],
+                      spin=dict(theta=0, phi=0), modes=[dict(type='thermal', nbar=.3)]*2, samples=4,
+                      massModel='mixed', masses=[24.985, 25.982])
+        record = dict(config=config, result=run(config), engineVersion='sha256:' + '0'*64,
+                      resultSha256='0'*64,
+                      release=dict(version='0.3.0', builtUtc='2026-12-23T12:58:00Z'))
+        validate(record, schema)
+        for model in ('equal', 'legacy'):
+            validate({**record, 'config': dict(config, massModel=model, masses=[24.985]*2)}, schema)
+        for key, value in [('massModel', 'unknown'), ('masses', []), ('masses', [25]),
+                           ('masses', [25, 26, 26]), ('masses', [25, 0]), ('masses', ['25', 26])]:
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                validate({**record, 'config': {**config, key: value}}, schema)
+        for key, value in [('version', '0.3'), ('builtUtc', '2026-12-23'),
+                           ('builtUtc', '2026-12-23T25:58:00Z'), ('extra', 1)]:
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                validate({**record, 'release': {**record['release'], key: value}}, schema)
+        for key in ('version', 'builtUtc'):
+            broken = copy.deepcopy(record)
+            del broken['release'][key]
             with self.subTest(missing=key), self.assertRaises(ValueError):
                 validate(broken, schema)

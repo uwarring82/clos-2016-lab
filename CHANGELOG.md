@@ -1,3 +1,11 @@
+## 0.3.0 (2026-12-23 13:05 UTC)
+
+- Introduce the experiment with a short guided comparison, reading links and a phone layout with the first trace above the form.
+- Draw the perpendicular BR and RR rays, axial kick and isotope-dependent displacements. Use mixed masses by default and keep two equal-mass comparisons.
+- Add thermal MPS preparations from Table III, fixed drives for Fig. 2a and approximately Fig. 2b, an excited Fock option and diagnostics for sensitivity to the bond cap.
+- Add an optional uncompressed pure-state check and two-grid vacuum extrapolation. Match the vacuum example and API defaults. Document [review 1](lab/REVIEW-1.md) and supply a reference generator.
+- Report δ∞, a sampled fluctuation and two effective dimensions beside the dense line spectra. Include release details and solver dependencies in provenance. Preserve earlier records.
+
 ## 0.2.0 (2026-12-23)
 
 - Start with a two-ion example, a selectable axial-mode drawing and an inspectable spin trace. Move the labeled Hamiltonian, extra observables, references and limitations below the experiment.

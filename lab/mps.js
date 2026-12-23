@@ -1,4 +1,4 @@
-// Short pure-state matrix product state (MPS) preview. See MPS.md.
+// Fock and locally purified thermal matrix product state (MPS) preview. See MPS.md.
 // Worker dependency: explorer/eigen.js. All frequencies are in MHz, t in µs.
 if (typeof module !== 'undefined' && typeof eigen === 'undefined') {
   require('node:vm').runInThisContext(require('node:fs').readFileSync(__dirname + '/../explorer/eigen.js', 'utf8'));
@@ -6,7 +6,7 @@ if (typeof module !== 'undefined' && typeof eigen === 'undefined') {
 
 function runMPS(config, onProgress) {
   'use strict';
-  const {N, omega, eta, drive, stages, nc = 6, bond = 8, stepsPerPeriod = 48} = config;
+  const {N, omega, eta, drive, stages, nc = 6, bond = 10, stepsPerPeriod = 96} = config;
   const integer = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
   const vector = x => Array.isArray(x) && x.length === N && x.every(Number.isFinite);
   if (!integer(N, 1, 5) || !integer(nc, 3, 10) || !integer(bond, 2, 16) ||
@@ -18,17 +18,25 @@ function runMPS(config, onProgress) {
     throw new RangeError('Check the MPS limits and use at most 13 drive periods.');
   }
   const {spin, modes: initialModes} = config;
-  const vacuum = m => (m?.type === 'fock' && m.n === 0) || (m?.type === 'thermal' && m.nbar === 0)
+  const allowed = m => (m?.type === 'fock' && integer(m.n, 0, nc))
+                   || (m?.type === 'thermal' && Number.isFinite(m.nbar) && m.nbar >= 0)
                    || (m?.type === 'coherent' && m.abs === 0);
   if ((spin !== undefined && spin !== 1 && spin?.theta !== 0) ||
       (initialModes !== undefined && (!Array.isArray(initialModes) ||
-       initialModes.length !== N || !initialModes.every(vacuum)))) {
-    throw new RangeError('The MPS preview requires +z spin and motional vacuum.');
+       initialModes.length !== N || !initialModes.every(allowed)))) {
+    throw new RangeError('Use spin up and a thermal or Fock state for each mode.');
+  }
+  const counts = config.stepCounts === undefined
+    ? stages.map(s => Math.max(1, Math.ceil(s.duration * drive * stepsPerPeriod - 1e-12)))
+    : config.stepCounts;
+  if (!Array.isArray(counts) || counts.length !== 3 ||
+      !counts.every(k => integer(k, 1, 1668)) || counts.reduce((x,y) => x+y, 0) > 1668) {
+    throw new RangeError('Check the three stage step counts. The total must not exceed 1668.');
   }
   const q = nc + 1;
   const zeros = n => new Float64Array(n);
   const complex = n => ({re: zeros(n), im: zeros(n)});
-  const result = {t: [0], sz: [1], stage: [0], maxBond: 1, maxDiscarded: 0, sumDiscarded: 0, steps: 0};
+  const result = {retained: 1, t: [0], sz: [1], stage: [0], maxBond: 1, maxDiscarded: 0, sumDiscarded: 0, steps: 0};
 
   // In the rephased Fock basis, D is real orthogonal. Exponentiate the
   // finite (a+a†) to keep it unitary, unlike a cropped infinite D.
@@ -73,6 +81,52 @@ function runMPS(config, onProgress) {
       }
     }
     return {modes, spinHalf};
+  }
+
+  // Householder reduction for tall, purified mode tensors. Compute
+  // B = Q R, split the small square R, then apply Q to the kept columns.
+  // This avoids squaring the condition number in a Gram-matrix solve.
+  function tallSplit(b, rows, cols) {
+    const r = complex(cols*cols), {re, im} = b;
+    function reflect(k, mat, j) {
+      const col = k*rows, pos = j*rows, mr = mat.re, mi = mat.im;
+      let a = 0, c = 0;
+      for (let i = k; i < rows; i++) {
+        a += re[col+i]*mr[pos+i] + im[col+i]*mi[pos+i];
+        c += re[col+i]*mi[pos+i] - im[col+i]*mr[pos+i];
+      }
+      a *= 2; c *= 2;
+      for (let i = k; i < rows; i++) {
+        mr[pos+i] -= re[col+i]*a - im[col+i]*c;
+        mi[pos+i] -= re[col+i]*c + im[col+i]*a;
+      }
+    }
+    for (let k = 0; k < cols; k++) {
+      const first = k*rows+k, diag = k*cols+k;
+      let len2 = 0;
+      for (let i = first; i < (k+1)*rows; i++) len2 += re[i]*re[i]+im[i]*im[i];
+      if (len2 === 0) continue;
+      const len = Math.sqrt(len2), head = Math.hypot(re[first], im[first]);
+      r.re[diag] = -len*(head ? re[first]/head : 1);
+      r.im[diag] = -len*(head ? im[first]/head : 0);
+      re[first] -= r.re[diag]; im[first] -= r.im[diag];
+      const inv = 1/Math.sqrt(2*len*(len+head));
+      for (let i = first; i < (k+1)*rows; i++) {
+        re[i] *= inv; im[i] *= inv;
+      }
+      for (let j = k+1; j < cols; j++) {
+        reflect(k, b, j);
+        r.re[j*cols+k] = re[j*rows+k]; r.im[j*cols+k] = im[j*rows+k];
+      }
+    }
+    const {mode: u, spin, rank} = split(r, cols, cols);
+    const mode = complex(rank*rows);
+    for (let i = 0; i < rank; i++) {
+      mode.re.set(u.re.subarray(i*cols,(i+1)*cols), i*rows);
+      mode.im.set(u.im.subarray(i*cols,(i+1)*cols), i*rows);
+      for (let k = cols-1; k >= 0; k--) reflect(k, mode, i);
+    }
+    return {mode, spin, rank};
   }
 
   // B is column major with rows (physical mode, previous bond) and
@@ -140,25 +194,27 @@ function runMPS(config, onProgress) {
     return {mode, spin, rank};
   }
 
-  // Contract spin [l,2,b] and canonical mode [b,q,r], apply the
-  // conditional rotation and exchange sites. This routine works both
-  // ways because each mode's first index always faces the moving spin.
-  function cross(spin, mode, l, {up, down}) {
-    const b = spin.re.length/(2*l), r = mode.re.length/(b*q);
-    const rows = l*q, out = complex(rows*2*r);
+  // Contract spin [l,2,b] and canonical mode [b,ancilla,q,r], then
+  // apply the controlled rotation to the physical index alone. Each
+  // mode's first bond always faces the moving spin in either direction.
+  function cross(spin, mode, l, {up, down}, ancilla) {
+    const size = q*ancilla;
+    const b = spin.re.length/(2*l), r = mode.re.length/(b*size);
+    const rows = l*size, out = complex(rows*2*r);
     const tmp = complex(q);
-    for (let s = 0; s < 2; s++) for (let i = 0; i < l; i++) for (let j = 0; j < r; j++) {
+    for (let s = 0; s < 2; s++) for (let i = 0; i < l; i++) for (let j = 0; j < r; j++)
+    for (let a0 = 0; a0 < size; a0 += q) {
       for (let n = 0; n < q; n++) {
         let real = 0, imag = 0;
         for (let k = 0; k < b; k++) {
-          const a = (2*i+s)*b+k, h = (k*q+n)*r+j;
+          const a = (2*i+s)*b+k, h = (k*size+a0+n)*r+j;
           real += spin.re[a]*mode.re[h] - spin.im[a]*mode.im[h];
           imag += spin.re[a]*mode.im[h] + spin.im[a]*mode.re[h];
         }
         tmp.re[n] = real; tmp.im[n] = imag;
       }
       for (let m = 0; m < q; m++) {
-        const index = (s*r+j)*rows+m*l+i;
+        const index = (s*r+j)*rows+(a0+m)*l+i;
         if (s === 0) {
           out.re[index] = up.re[m]*tmp.re[m]-up.im[m]*tmp.im[m];
           out.im[index] = up.re[m]*tmp.im[m]+up.im[m]*tmp.re[m];
@@ -172,14 +228,32 @@ function runMPS(config, onProgress) {
         }
       }
     }
-    return split(out, rows, 2*r);
+    return ancilla > 1 && rows > 8*r ? tallSplit(out, rows, 2*r) : split(out, rows, 2*r);
   }
 
-  // Start in |+z,0,...,0>. Strang split between the spin term and
+  // Start in +z. Strang split between the spin term and
   // commuting controlled mode terms. Reverse the sweep every step.
   let center = complex(2); center.re[0] = 1;
-  const modes = omega.map(() => {const a = complex(q); a.re[0] = 1; return a;});
-  const counts = stages.map(s => Math.max(1, Math.ceil(s.duration * drive * stepsPerPeriod - 1e-12)));
+  // Thermal purification: |v> = sum_n sqrt(p_n) |n>_ancilla |n>.
+  // Fock states need only a one-dimensional ancilla. Keep the discarded
+  // initial probability separate from the Schmidt-truncation diagnostics.
+  const ancillas = [];
+  const modes = omega.map((_, j) => {
+    const m = initialModes?.[j];
+    if (m?.type === 'thermal' && m.nbar > 0) {
+      const ratio = m.nbar/(1+m.nbar), a = complex(q*q);
+      let norm = 0;
+      for (let n = 0; n < q; n++) norm += ratio**n;
+      result.retained *= Math.min(1, norm/(1+m.nbar));
+      for (let n = 0; n < q; n++) a.re[n*q+n] = Math.sqrt((ratio**n)/norm);
+      ancillas.push(q);
+      return a;
+    }
+    const a = complex(q);
+    a.re[m?.type === 'fock' ? m.n : 0] = 1;
+    ancillas.push(1);
+    return a;
+  });
   const total = counts.reduce((x,y) => x+y, 0);
   let start = 0;
   if (onProgress) onProgress(0);
@@ -190,7 +264,7 @@ function runMPS(config, onProgress) {
       let rank = 1;
       for (let i = 0; i < N; i++) {
         const j = result.steps % 2 === 0 ? i : N-1-i;
-        const next = cross(center, modes[j], rank, unit.modes[j]);
+        const next = cross(center, modes[j], rank, unit.modes[j], ancillas[j]);
         modes[j] = next.mode; center = next.spin; rank = next.rank;
       }
       // Turn around: [rank,spin,1] -> [1,spin,rank].

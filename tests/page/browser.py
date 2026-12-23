@@ -21,6 +21,24 @@ def check(page):
     loc('#status').filter(has_text='Run complete').wait_for(timeout=60000)
     assert loc('#chain svg').count() == 1
     assert loc('.density svg').count() == 6
+    assert loc('#metrics tbody tr').count() == 3
+    assert 'BR' in loc('#chain').inner_text() and 'RR' in loc('#chain').inner_text()
+    assert loc('.version time').get_attribute('datetime').endswith('Z')
+    # The rays cross on the highlighted spin site. The transverse components cancel.
+    for diagram in ['#chain', '#mps-chain']:
+        geometry = loc(diagram+' svg').evaluate("""svg => {
+          const rays=Array.from(svg.querySelectorAll('line[opacity="0.88"]'),line=>{
+            const x=line.x1.baseVal.value, y=line.y1.baseVal.value;
+            return [x,y,line.x2.baseVal.value-x,line.y2.baseVal.value-y];
+          });
+          const spin=svg.querySelector('circle[stroke]');
+          return {rays, x:spin.cx.baseVal.value,y:spin.cy.baseVal.value};
+        }""")
+        a,b = geometry['rays']
+        assert abs(a[2]*b[2]+a[3]*b[3]) < .02
+        assert a[2] > 0 > b[2] and abs(a[3]-b[3]) < .0001
+        for x,y,dx,dy in (a,b):
+            assert abs((geometry['x']-x)*dy-(geometry['y']-y)*dx)<.02
     loc('#axial').select_option('1')
     assert 'opposite' in loc('#motion').inner_text()
     loc('#sample').focus()
@@ -50,6 +68,10 @@ def check(page):
     assert loc('#download').is_disabled()
     loc('#ions').select_option('1')
     loc('#settings summary').click()
+    loc('#mass').select_option('legacy')
+    assert '0.540' in loc('#motion').inner_text()
+    loc('#mass').select_option('mixed')
+    assert '0.531' in loc('#motion').inner_text()
     loc('#mode-0').select_option('fock')
     loc('#fock-0').fill('1')
     loc('#resonant').click()
@@ -60,6 +82,14 @@ def check(page):
     loc('#negativity').click()
     loc('#neg-value').filter(has_text='Logarithmic negativity').wait_for()
     loc('#mps-n').select_option('5')
+    assert loc('#periods').input_value() == '13'
+    loc('#protocol').select_option('b')
+    assert '1.58' in loc('#mps-setup').inner_text()
+    loc('#periods').fill('0.2')
+    loc('#mps-run').click()
+    loc('#mps-status').filter(has_text='complete').wait_for()
+    assert '97.981%' in loc('#mps-diagnostics').inner_text()
+    loc('#vacuum').click()
     loc('#copy').click()
     loc('#mps-axial').select_option('4')
     loc('#mps-run').click()
@@ -69,10 +99,15 @@ def check(page):
     mps = json.loads(downloaded.value.path().read_text())
     assert mps['config']['N'] == 5 and all(s['det'] == 0 for s in mps['config']['stages'])
     assert mps['result']['steps'] == 288
+    assert len(mps['result']['refinement']['sz']) == 145
+    assert mps['release'] == record['release']
+    assert record['config']['massModel']=='mixed' and mps['config']['massModel']=='legacy'
     loc('#mps-form summary').click()
+    loc('#vector').check()
     loc('#steps').fill('48')
     loc('#mps-run').click()
     loc('#mps-diff').filter(has_text='145 shared times').wait_for()
+    assert 'uncompressed' in loc('#mps-refinement').inner_text()
     loc('#model details summary').click()
     for width in [320, 390, 768, 920, 1440]:
         page.set_viewport_size(dict(width=width, height=920))
@@ -81,6 +116,8 @@ def check(page):
         page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))')
         assert page.evaluate('document.body.scrollWidth <= innerWidth'), width
         assert loc('#sample').input_value() == '0'
+        if width<=780:
+            assert loc('#trace').bounding_box()['y'] < loc('#parameters').bounding_box()['y']
         assert loc('.plot svg').count() == 6
     assert not errors, errors
     assert not any(url.startswith(('https:', 'http:')) for url in requests), requests

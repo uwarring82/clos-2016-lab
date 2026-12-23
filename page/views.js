@@ -1,7 +1,7 @@
 'use strict';
 // SVG views are computed from the current configuration or a completed result.
 // All data remain in the document, including the accessible line tables.
-function setupViews({$, bundle, svgNode, number, fmt, stageColors}) {
+function setupViews({$, model, bundle, svgNode, number, fmt, stageColors}) {
 
   function html(tag, text) {
     const node = document.createElement(tag);
@@ -12,7 +12,10 @@ function setupViews({$, bundle, svgNode, number, fmt, stageColors}) {
     const el = html('table'), tr = html('tr');
     el.append(html('caption', caption));
     for (const name of headings) {
-      const cell = html('th', name); cell.scope = 'col'; tr.append(cell);
+      const [label,sub] = name.split('_');
+      const cell = html('th', label);
+      if (sub) cell.append(html('sub',sub));
+      cell.scope = 'col'; tr.append(cell);
     }
     const head = html('thead'); head.append(tr); el.append(head);
     const body = html('tbody');
@@ -23,51 +26,74 @@ function setupViews({$, bundle, svgNode, number, fmt, stageColors}) {
     }
     el.append(body); parent.append(el);
   }
-  table($('mode-table'), 'Axial modes of the equal-mass chain, addressed at one end',
-    ['Ions','Drive Ω (MHz)','Mode j','νⱼ (MHz)','ηⱼ'],
-    bundle.axial.flatMap(p => p.omega.map((w,j) => [p.N,p.drive,j+1,w.toFixed(5),p.eta[j].toFixed(5)])));
+  for (const [choice, caption] of [['mixed','Isotope masses'],['equal','Equal masses, same optics'],['legacy','Equal masses, v0.2 calibration']]) {
+    table($('mode-table'),caption+' · frequencies in MHz',
+      ['Ions','Ω','Mode','νⱼ','ηⱼ'],
+      bundle.axial.flatMap(({N}) => {
+        const p = model(N,choice);
+        return p.omega.map((w,j) => [N,p.drive,j+1,w.toFixed(5),p.eta[j].toFixed(5)]);
+      }));
+  }
   const text = (x,y,label,attrs={}) => svgNode('text',{x,y,'text-anchor':'middle',...attrs},label);
   const line = (x1,y1,x2,y2,stroke,attrs={}) => svgNode('line',{x1,y1,x2,y2,stroke,...attrs});
   const signed = d => (d > 0 ? '+' : d < 0 ? '−' : '') + String(+Math.abs(d).toPrecision(8));
 
   function chain(prefix, N) {
-    const p = bundle.axial[N-1], select = $(prefix+'axial');
+    const p = model(N,$(prefix+'mass').value), select = $(prefix+'axial');
+    const previous = select.children.length === N ? select.value : '0';
     select.replaceChildren();
     p.omega.forEach((v,j) => {
       const option = html('option', (j+1)+' · '+v.toFixed(3)+' MHz');
       option.value = String(j); select.append(option);
     });
-    select.value = '0';
+    select.value = previous;
     select.onchange = () => {
       const j = Number(select.value), b = p.vectors[j], peak = Math.max(...b.map(Math.abs));
       const target = $(prefix+'chain'), w = Math.max(280, target.getBoundingClientRect().width);
-      const h = 162, cx = w/2, cy = 84;
+      const h = 205, cx = w/2, cy = 98;
       const describe = N === 1 ? 'One ion moves along the trap axis.' : j === 0 ?
-        'All ions move together.' : j === 1 ? 'The ends move in opposite directions.' : 'Arrows show relative motion along the trap.';
-      const location = N === 1 ? 'One addressed magnesium-25 ion.' : N === 2 ?
-        'Magnesium-25 at left carries the spin. Magnesium-26 is at right.' :
-        'Magnesium-25 at left carries the spin. The other '+(N-1)+' ions are magnesium-26.';
+        'All ions move in phase.' : j === 1 ? 'The ends move in opposite directions.' : 'Arrows show relative motion along the trap.';
+      const location = N === 1 ? 'One addressed magnesium-25 ion.' :
+        'Magnesium-25 at right carries the spin. All other ions are magnesium-26.';
       const svg = svgNode('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':
-        location+' Mode '+(j+1)+'. '+describe+' Relative amplitudes from left to right, '+b.map(x=>x.toFixed(3)).join(', ')+'.'});
-      // Preserve Coulomb equilibrium spacing within each chain.
-      const scale = Math.min(115, (w-92)/(2*p.positions[N-1] || 1));
-      const points = p.positions.map(x => cx + x*scale);
-      const r = Math.min(16, .247*(N===1?90:points[1]-points[0]), w/24);
+        location+' Perpendicular BR and RR Raman beams give a kick to the right, along the trap. Mode '+
+        (j+1)+'. '+describe+' Relative amplitudes from left to right, '+b.slice().reverse().map(x=>x.toFixed(3)).join(', ')+'.'});
+      // Reflect the site order to place site zero on the right, as drawn in Fig. 2.
+      // Choose the otherwise arbitrary phase of each mode so that site zero moves right.
+      const span = Math.min(230*p.positions[N-1],w-154);
+      const center = N===1 ? cx : Math.min(cx,w-112-span/2);
+      const scale = span/(2*p.positions[N-1] || 1);
+      const points = p.positions.map(x => center - x*scale);
+      const gap = N===1 ? 76 : Math.min(...points.slice(1).map((v,i)=>points[i]-v));
+      const r = Math.min(16,.25*gap,w/24);
       const start = points[0];
-      for (let k=-Math.floor((w/2-5)/12); k<=Math.floor((w/2-5)/12); k++) {
-        const x = cx+k*12;
-        svg.append(line(x,cy-3,x,cy+(k%5?3:7),'#52808c',{'stroke-width':.8}));
-      }
-      svg.append(line(4,cy,w-4,cy,'#98c2cd',{'stroke-dasharray':'3 4'}));
-      // Crossed laser beams, drawn with layered strokes so the single-file
-      // page needs no external images or CSS resources.
+      // The central rays have equal transverse components and opposite axial components.
       for (const sign of [-1,1]) {
-        for (const [size,alpha] of [[17,.045],[9,.10],[4,.20],[1.5,.9]]) {
-          svg.append(line(start+sign*39,19,start-sign*24,124,'#ffb964',{'stroke-width':size,opacity:alpha}));
+        const color = sign<0 ? '#99dbff' : '#ffc48d';
+        const ray = u => [start+sign*u,cy-u];
+        // The beam envelopes cover the chain. The arrows mark representative
+        // wave vectors through the spin, not individual focusing spots.
+        const x0=points[N-1]-36, x1=start+36;
+        svg.append(svgNode('path',{d:'M'+(x0+sign*64)+' '+(cy-64)+' H'+(x1+sign*64)+
+          ' l'+(-sign*93)+' 93 H'+(x0-sign*29)+' Z',fill:color,opacity:.055}));
+        for (const [size,alpha] of [[49,.035],[24,.058],[9,.14],[2,.88]]) {
+          svg.append(line(...ray(73),...ray(-29),color,{'stroke-width':size,opacity:alpha}));
         }
+        const [ax,ay]=ray(41);
+        svg.append(svgNode('path',{d:'M'+ax+' '+ay+' l'+(sign*4)+' -12 l'+(sign*8)+' 8 Z',fill:color}),
+          text(start+sign*68,16,sign<0?'BR · 280 nm':'RR · 280 nm',{fill:color,'font-size':14,'font-weight':600}));
       }
-      svg.append(text(start,12,'Laser drive',{fill:'#ffcf90','font-size':12}));
-      if (N>1) svg.append(text((points[1]+points[N-1])/2,45,'²⁶Mg⁺',{fill:'#ceefff','font-size':15}));
+      svg.append(svgNode('path',{d:'M'+(start-22)+' '+(cy-22)+' l22 -22 l22 22',fill:'none',stroke:'#c7e9ed','stroke-width':1}),
+        text(start,42,'90°',{fill:'#e5f6ff','font-size':13}));
+      svg.append(line(4,cy,w-4,cy,'#98c2cd',{'stroke-dasharray':'3 4'}));
+      const axisEnd = cx+106;
+      svg.append(text(cx-113,197,'Δk = k',{fill:'#def4f0','text-anchor':'start','font-size':14}),
+        text(cx-65,199,'BR',{fill:'#99dbff','font-size':11}),
+        text(cx-38,197,'− k',{fill:'#def4f0','font-size':14}),
+        text(cx-18,199,'RR',{fill:'#ffc48d','font-size':11}),
+        line(cx+2,192,axisEnd,192,'#b1e6d9',{'stroke-width':1.6}),
+        svgNode('path',{d:'M'+axisEnd+' 192 l-9 -4 v8 Z',fill:'#b1e6d9'}),
+        text(cx+53,185,'trap axis',{fill:'#def4f0','font-size':12}));
       for (const [i,x] of points.entries()) {
         const color = i ? '#79cfe3' : '#ffba6b';
         const circle = (radius,fill,opacity=1,other={}) =>
@@ -78,19 +104,21 @@ function setupViews({$, bundle, svgNode, number, fmt, stageColors}) {
         for(let k=10;k>0;k--) circle(r*k/11,color,.35,{cx:x-r*(10-k)/40,cy:cy-r*(10-k)/40});
         circle(.64*r,'#fff',.50,{cx:x-r*.15,cy:cy-r*.15});
         circle(.27*r,'#fff',.98,{cx:x-r*.27,cy:cy-r*.27});
-        const dx = (b[i]/peak)*Math.min(38,(N===1?70:points[1]-points[0])*.65);
-        if (Math.abs(dx)<.1) {
-          svg.append(svgNode('circle',{cx:x,cy:125,r:2.5,fill:color}));
+        const dx = (b[i]/peak)*Math.min(38,gap*.68);
+        const y=138;
+        if (Math.abs(dx)<1.5) {
+          svg.append(svgNode('circle',{cx:x,cy:y,r:1.6,fill:color}));
         } else {
-          const s = Math.sign(dx), end = x+dx/2;
-          svg.append(line(x-dx/2,125,end,125,color,{'stroke-width':2}),
-            svgNode('path',{d:'M'+(end-5*s)+' 121 L'+end+' 125 L'+(end-5*s)+' 129',fill:'none',stroke:color,'stroke-width':2}));
+          const s = Math.sign(dx), end = x+dx/2, head = Math.min(5,Math.abs(dx)*.65);
+          svg.append(line(x-dx/2,y,end,y,color,{'stroke-width':2}),
+            svgNode('path',{d:'M'+(end-head*s)+' '+(y-head*.8)+' L'+end+' '+y+' L'+(end-head*s)+' '+(y+head*.8),fill:'none',stroke:color,'stroke-width':2}));
         }
       }
-      svg.append(text(Math.max(51,start),153,'²⁵Mg⁺ · spin',{fill:'#ffcf90','font-size':14}));
-      if(N>1) svg.append(text(w-4,153,'Trap axis →',{fill:'#c6e4ec','text-anchor':'end','font-size':12}));
+      svg.append(text(Math.min(w-48,start),162,'²⁵Mg⁺ · spin',{fill:'#ffcf90','font-size':14}));
+      if(N>1) svg.append(text((points[1]+points[N-1])/2,162,'²⁶Mg⁺',{fill:'#ceefff','font-size':14}));
       target.replaceChildren(svg);
-      $(prefix+'motion').textContent = describe+'  η'+String(j+1).replace(/[1-5]/g,v=>'₁₂₃₄₅'[v-1])+' = '+p.eta[j].toFixed(3);
+      $(prefix+'motion').textContent = describe+'  η'+String(j+1).replace(/[1-5]/g,v=>'₁₂₃₄₅'[v-1])+' = '+p.eta[j].toFixed(3)+
+        (N>1?' · Chain length '+((p.positions[N-1]-p.positions[0])*p.lengthUm).toFixed(1)+' µm':'');
     };
     select.onchange();
   }
@@ -103,7 +131,9 @@ function setupViews({$, bundle, svgNode, number, fmt, stageColors}) {
     const svg = svgNode('svg',{viewBox:'0 0 '+width+' 207',role:'img','aria-label':
       c.N+' ions. Spin z from '+fmt(Math.min(...r.sz))+' to '+fmt(Math.max(...r.sz))+' over '+fmt(final)+' microseconds. Use the slider for exact samples.'});
     let start = 0;
-    c.stages.forEach(({det,duration},i) => {
+    const fixed = prefix==='mps-' && c.stages.every(s=>s.det===c.stages[0].det);
+    const segments = fixed ? [{det:c.stages[0].det,duration:final}] : c.stages;
+    segments.forEach(({det,duration},i) => {
       const x0=x(start), x1=x(start+duration), span=x1-x0;
       svg.append(svgNode('rect',{x:x0,y:24,width:span,height:144,fill:stageColors[i],opacity:.045}));
       if (i>0) svg.append(line(x0,24,x0,168,'#6c7d80',{'stroke-dasharray':'4 4'}));
@@ -117,8 +147,9 @@ function setupViews({$, bundle, svgNode, number, fmt, stageColors}) {
     for (const z of [-1,0,1]) svg.append(line(left,y(z),right,y(z),z?'#cddbdc':'#9db0b1'),
       text(left-7,y(z)+4,z===1?'+1':String(z),{'text-anchor':'end'}));
     const nTicks = width<340 ? 2:4;
-    for(let i=0;i<=nTicks;i++) svg.append(text(x(final*i/nTicks),183,compact(final*i/nTicks),{'text-anchor':i===nTicks?'end':i===0?'start':'middle'}));
-    svg.append(text((right+left)/2,203,'Time (µs)'),
+    const timeScale = prefix==='mps-' ? c.drive : 1;
+    for(let i=0;i<=nTicks;i++) svg.append(text(x(final*i/nTicks),183,compact(final*timeScale*i/nTicks),{'text-anchor':i===nTicks?'end':i===0?'start':'middle'}));
+    svg.append(text((right+left)/2,203,prefix==='mps-'?'Drive periods (t / τₛ)':'Time (µs)'),
       svgNode('path',{d:r.t.map((t,i)=>(i?'L':'M')+x(t).toFixed(2)+' '+y(r.sz[i]).toFixed(2)).join(' '),
         stroke:'#075e61',fill:'none','stroke-width':2,'stroke-linejoin':'round'}));
     const stem=line(0,24,0,168,'#984516'),marker=svgNode('circle',{r:4.5,fill:'#984516',stroke:'white','stroke-width':1.5});
@@ -130,7 +161,7 @@ function setupViews({$, bundle, svgNode, number, fmt, stageColors}) {
       const i=+probe.value, pos=x(r.t[i]);
       marker.setAttribute('cx',pos); marker.setAttribute('cy',y(r.sz[i]));
       stem.setAttribute('x1',pos); stem.setAttribute('x2',pos);
-      const value = 'Stage '+(r.stage[i]+1)+' · '+fmt(r.t[i])+' µs · ⟨σz⟩ '+fmt(r.sz[i]);
+      const value = (fixed ? fmt(r.t[i]*c.drive)+' periods' : 'Stage '+(r.stage[i]+1))+' · '+fmt(r.t[i])+' µs · ⟨σz⟩ '+fmt(r.sz[i]);
       $(prefix+'readout').textContent=value; probe.setAttribute('aria-valuetext',value);
     };
     svg.onclick = ev => {
@@ -201,6 +232,11 @@ function setupViews({$, bundle, svgNode, number, fmt, stageColors}) {
       (new Set(dets).size===3?'Scales match across detunings for each quantity.':'Equal detunings give identical spectra.');
     density(r,c,true); density(r,c,false);
     if(!reset)return;
+    $('metrics').replaceChildren();
+    const metric = x => Number.isFinite(x) ? compact(x) : '—';
+    table($('metrics'),'Fixed detuning · spin fluctuations and level counts',
+      ['Δ (MHz)','δ₁–₁₃','δ∞','D_eff','D_mix'],
+      r.spectra.map((s,i)=>[signed(dets[i]),...['deltaWindow','deltaInfinity','dEff','dMix'].map(k=>metric(s[k]))]));
     $('peak-table').replaceChildren();
     for(const [i,s] of r.spectra.entries()){
       const strongest=w=>w.reduce((a,v,k)=>{

@@ -36,11 +36,23 @@
   "mps_preview": {
     "maximum_ions": 5,
     "spin": "+z",
-    "motion": "vacuum",
+    "motion": "thermal",
     "observable": "sz",
     "maximum_drive_periods": 13,
-    "default_cutoff": 6,
-    "default_bond": 10,
-    "default_steps_per_period": 96
-  }
+    "default_cutoff": 10,
+    "default_bond": 12,
+    "default_steps_per_period": 48,
+    "default_detuning_MHz": 0,
+    "maximum_bond": 16,
+    "vacuum_example": {
+      "cutoff": 6,
+      "bond": 10,
+      "steps_per_period": 96
+    }
+  },
+  "release": {
+    "version": "0.3.0",
+    "builtUtc": "2026-12-23T13:05:00Z"
+  },
+  "mass_model": "mixed"
 }

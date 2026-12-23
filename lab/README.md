@@ -4,7 +4,7 @@
 
 Configuration fields:
 - `N`: 1, 2 or 3; `nc`: inclusive mode cutoff (states 0 through nc). Defaults 16, 10, 6; maxima 20, 20, 6.
-- `omega[N]`, `eta[N]`, `drive`: mode frequencies, couplings and drive from explorer/preset{1,2,3}.json.
+- `omega[N]`, `eta[N]`, `drive`: mode frequencies, couplings and drive. See [the axial model](AXIAL.md) for the isotope-dependent settings and the earlier equal-mass comparison.
 - `stages`: exactly three objects with `det` and positive `duration`.
 - `spin: {theta, phi}`: Bloch angles in radians; default theta is 0 (UP, sz = +1).
 - `modes[N]`: `{type: "thermal", nbar}`, `{type: "fock", n}` or `{type: "coherent", abs, arg}`.
@@ -31,3 +31,23 @@ Every dense `run` also returns three `spectra` objects. For each stage detuning,
 - For each quantity all three histograms share the bin edges and vertical scale. Each bar height is the sum of weights in a bin divided by its width in MHz. The main view includes at least 99.9% of each retained distribution by limiting only the right edge. Full range and all line data remain available. Neither histogram width nor multiplicity of lines establishes physical broadening.
 
 See [spectral tests](spectra.test.js) for independent peak checks, an exactly degenerate thermal ladder and sensitivity to the initial state. The [MPS preview](MPS.md) returns a time trace only.
+
+
+## Spin fluctuations and participation
+
+Each fixed-detuning spectrum contains four additional dimensionless quantities. See [Clos et al., Eqs. (4) and (5)](https://arxiv.org/pdf/1509.07712#page=2), [Eqs. (6) and (7)](https://arxiv.org/pdf/1509.07712#page=4) and [the discussion of mixed states](https://arxiv.org/pdf/1509.07712#page=9).
+
+- `deltaInfinity` is the square root of the total oscillatory power **before** removing weak lines. It estimates the infinite-time standard deviation of ⟨σz⟩ in this finite basis. Treating numerically unresolved gaps as identical can affect this limit.
+- `deltaWindow` is the sample standard deviation over 97 equally spaced times, including both endpoints at 1 and 13 drive periods. The denominator is 96 as in Eq. (7). This is an illustrative grid with eight samples per period, independent of the switched trace. It may alias fast oscillations. Zero drive has no period and gives `null`.
+- `dEff` follows the component-weighted prescription of Eq. (5). For each prepared component α, compute its populations pᵢ|α in the coupled energy basis and average the participation numbers, D_eff = Σα wα / Σᵢ (pᵢ|α)². The weights wα include the thermal Fock probabilities renormalized inside the cutoff. The spin, coherent modes and chosen Fock modes remain pure within each component. For user-defined pure superpositions this extends the paper’s preparation convention.
+- `dMix` first forms the mixture populations pᵢ = Σα wα pᵢ|α and then evaluates 1 / Σᵢ pᵢ². This can be large from thermal mixing alone. The two definitions coincide for a single pure preparation. Both values are `null` if neighboring levels lie within 10⁻¹⁰ MHz because the eigenvector basis inside such a block is unresolved.
+
+For the legacy equal-mass two-ion preset at cutoff 10, [issue 1](https://github.com/uwarring82/clos-2016-lab/issues/1) reports rounded estimates. The spectral tests compare with a separate complex-basis diagonalization and check the window against a full unswitched run.
+
+| Δ (MHz) | δ∞ | δ over 1–13 periods | D_eff | D_mix |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 0.19353 | 0.19851 | 3.6613 | 11.3790 |
+| +0.700 | 0.14013 | 0.13014 | 4.5193 | 14.3153 |
+| −0.700 | 0.10597 | 0.09823 | 2.9778 | 7.5442 |
+
+These checks concern the numerical model. They do not compare with experimental time series.

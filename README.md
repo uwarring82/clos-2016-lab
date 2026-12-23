@@ -1,15 +1,10 @@
 # Spin–phonon numerical lab
 
-**Review build v0.4.0-rc.1 · 2026-12-23 14:29 UTC** · [Public lab v0.3.0](https://uwarring82.github.io/clos-2016-lab/) · [Review of v0.3.0](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377579) · [Methods discussion](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377962)
+**v0.4.0 · 2026-12-23 14:54 UTC** · [Open the lab](https://uwarring82.github.io/clos-2016-lab/) · [Review of v0.3.0](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377579) · [Methods discussion](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377962)
 
-To try the review build, [save the single HTML file](https://raw.githubusercontent.com/uwarring82/clos-2016-lab/review/thermal-methods/docs/index.html) and open it in a modern browser. Or check out this branch and open `docs/index.html`. Computations run locally in stoppable workers. The page has no external dependencies. The additions are **exploratory, not reviewed by a person**.
+For offline use, [save the single HTML file](https://raw.githubusercontent.com/uwarring82/clos-2016-lab/main/docs/index.html) and open it in a modern browser. Computations run locally in stoppable workers. The page has no external dependencies. The additions are **exploratory, not reviewed by a person**.
 
-## What to try on this branch
-
-1. Under **4–5 ions**, follow **Compare six benchmark runs**. Pick a chain and detuning. Move the time slider to see where compression changes the spin. The lower plot shows differences against an uncompressed reference.
-2. Select **Try these settings**, then **Random phases**. Start with four ions at cutoff 6 for a quick check against a complete thermal sum. At least two completed draws are needed to save a partial result. Reusing the seed repeats the same sequence from the start. See [thermal sampling](lab/PHASES.md).
-3. Under **Spin site, masses & accuracy**, move the spin to the center of five ions and select mode 2 or 4. In both modes the spin ion stays still by symmetry. Its coupling vanishes. The reference curves assume an end spin, so the lab skips automatic comparisons after this change.
-4. See [which method answers which question](lab/METHODS.md) and [how to compare another solver](bench/thermal/README.md). Local JSON imports need the matching reference digest and all 625 times. No files are sent to a server.
+**Trying the lab as a student?** A few lines after ten minutes can help. [Share your first impressions in issue #2](https://github.com/uwarring82/clos-2016-lab/issues/2). What was confusing, missing or unexpected?
 
 ## A first experiment
 
@@ -17,10 +12,17 @@ The page starts a two-ion example. Change the mode in the diagram to see in-phas
 
 - **[Spectra](https://uwarring82.github.io/clos-2016-lab/#spectra)** compare occupied energy levels and spin-z oscillation power for three fixed detunings, each with the same initial state. Compare the finite-window fluctuations with δ∞ and examine both effective dimensions. Change the binning or inspect individual lines. The time trace instead follows all three stages consecutively.
 - **[More observables](https://uwarring82.github.io/clos-2016-lab/#more)** includes the three spin components, occupations, entropy, trace distances, a sampled backflow bound and optional logarithmic negativity. The dense engine supports thermal, Fock and coherent preparations for one to three ions. Three ions may take over a minute.
-- **[Longer chains](https://uwarring82.github.io/clos-2016-lab/#mps)** uses a separate matrix product state (MPS) solver for one to five ions. Start with the thermal preparation, switch between the two constant detunings, or try a custom three-stage protocol. The pure-state options are vacuum or one phonon per mode. Change a numerical setting and repeat to compare shared times. See [derivation and benchmarks](lab/MPS.md).
+- **[Longer chains](https://uwarring82.github.io/clos-2016-lab/#mps)** offers matrix product states (MPS) and random-phase thermal vectors for one to five ions. Start with the thermal preparation, switch between the two constant detunings, or try a custom three-stage protocol. The pure-state options are vacuum or one phonon per mode. Change a numerical setting and repeat to compare shared times. See [derivation and benchmarks](lab/MPS.md).
 - **[Model](https://uwarring82.github.io/clos-2016-lab/#model)** labels the Hamiltonian and gives frequencies, coupling parameters and spectral conventions.
 
 Both native downloads include a version, UTC build time, solver hash, ion masses in u, mode frequencies and recoil factors. The dense record includes the line arrays and a result digest. Earlier records without spectra remain valid. The longer-chain download uses a separate format with method `random-phase`, `locally-purified-mps` or `pure-state-mps`. The latter can include a full-vector comparison at cutoffs up to 6. Vacuum runs can also include a two-step-size extrapolation.
+
+## Comparing thermal simulations
+
+1. Open the [six benchmark runs](https://uwarring82.github.io/clos-2016-lab/#comparison). Pick a chain and detuning. Move the time slider to see where compression changes the spin. The lower plot shows differences against an uncompressed reference.
+2. Select **Try these settings**, then **Random phases**. Start with four ions at cutoff 6 for a quick check against a complete thermal sum. At least two completed draws are needed to save a partial result. Reusing the seed repeats the same sequence from the start. See [thermal sampling](lab/PHASES.md).
+3. Under **Spin site, masses & accuracy**, move the spin to the center of five ions and select mode 2 or 4. In both modes the spin ion stays still by symmetry. Its coupling vanishes. The reference curves assume an end spin, so the lab skips automatic comparisons after this change.
+4. See [which method answers which question](lab/METHODS.md) and [how to compare another solver](bench/thermal/README.md). Local JSON imports need the matching reference digest and all 625 times. No files are sent to a server.
 
 ## Physics and limitations
 

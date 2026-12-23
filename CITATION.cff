@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Exploratory review build, not reviewed by a person. Please cite the paper for the physics and name the commit used."
+message: "Exploratory numerical lab, not reviewed by a person. Please cite the paper for the physics and name the commit used."
 title: "Numerical lab for the trapped-ion spin-phonon model of Clos et al. (2016)"
 type: software
 license: MIT
@@ -7,7 +7,8 @@ authors:
   - given-names: Ulrich
     family-names: Warring
     affiliation: "Institute of Physics, University of Freiburg"
-version: "0.4.0-rc.1"
+version: "0.4.0"
+date-released: 2026-12-23
 repository-code: "https://github.com/uwarring82/clos-2016-lab"
 references:
   - type: article

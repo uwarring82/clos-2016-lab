@@ -196,7 +196,7 @@ li::marker{font-family:var(--mono);color:var(--teal)}
 .version time{font-weight:550}
 .tour{margin-top:12px;font-size:.95rem;color:var(--muted)}
 .tour b{color:var(--ink)}
-.tour a:last-of-type{margin-left:8px;display:inline-block}
+.tour a[href="#reading"],.tour a[href="#feedback"],#mps .tour a:last-of-type{margin-left:8px;display:inline-block}
 .trap-note{display:block;color:#a6e5df;text-align:center;font-size:.85rem;margin-top:3px}
 .trap-note:hover{color:white}
 .stack{display:block;margin:14px 0 6px}
@@ -211,13 +211,16 @@ li::marker{font-family:var(--mono);color:var(--teal)}
 .books{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
 .books h3{color:var(--ink)}
 .books p{margin:12px 0}
+#feedback{margin-top:22px;padding:clamp(16px,2.4vw,28px);background:#e6f4f0;border-left:3px solid var(--teal);color:var(--ink)}
+#feedback h2{font-size:clamp(1.55rem,2.6vw,2.1rem)}
+#feedback p{max-width:83ch;margin-top:8px;font-size:1rem}
 #reading{margin-top:22px}
 #reading h2{color:var(--ink)}
 @media(max-width:780px){
   main>.workbench .trace{order:1;border-radius:0 0 14px 14px;margin-top:0}
   main>.workbench .panel{order:2;border-radius:14px;margin-top:14px}
   .books{grid-template-columns:1fr;gap:12px}
-  .tour a:last-of-type{margin-left:0}
+  .tour a[href="#reading"],.tour a[href="#feedback"],#mps .tour a:last-of-type{margin-left:0}
 }
 @media(max-width:520px){
   .version{flex-direction:column;align-items:flex-end;font-size:.77rem;gap:1px}

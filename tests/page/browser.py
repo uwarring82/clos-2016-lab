@@ -24,6 +24,10 @@ def check(page):
     assert loc('#metrics tbody tr').count() == 3
     assert 'BR' in loc('#chain').inner_text() and 'RR' in loc('#chain').inner_text()
     assert loc('.version time').get_attribute('datetime').endswith('Z')
+    loc('a[href="#feedback"]').click()
+    assert loc('#feedback h2').is_visible()
+    assert loc('#feedback a').get_attribute('href') == 'https://github.com/uwarring82/clos-2016-lab/issues/2'
+    loc('.brand').click()
     # The rays cross on the highlighted spin site. The transverse components cancel.
     for diagram in ['#chain', '#mps-chain']:
         geometry = loc(diagram+' svg').evaluate("""svg => {

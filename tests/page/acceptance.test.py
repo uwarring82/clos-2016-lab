@@ -21,14 +21,15 @@ spec.loader.exec_module(builder)
 LAB = 'https://github.com/uwarring82/clos-2016-lab'
 SOURCE = ('https://github.com/uwarring82/clos-prl-2016-sandbox/blob/'
           '099835436740b133afcdbc36ff093828436f3f5c')
-REVIEW = LAB + '/blob/review/thermal-methods'
+MAIN = LAB + '/blob/main'
 REFERENCES = {
-    REVIEW + '/lab/METHODS.md', REVIEW + '/lab/PHASES.md', REVIEW + '/bench/thermal/README.md',
+    LAB + '/issues/2',
+    MAIN + '/lab/METHODS.md', MAIN + '/lab/PHASES.md', MAIN + '/bench/thermal/README.md',
     LAB + '/issues/1#issuecomment-7995377579', LAB + '/issues/1#issuecomment-7995377962',
     'https://arxiv.org/pdf/1509.07712#page=10',
     'https://arxiv.org/pdf/1509.07712#page=3',
     'https://arxiv.org/pdf/1509.07712#page=11',
-    REVIEW + '/lab/AXIAL.md', REVIEW + '/lab/REVIEW-1.md',
+    MAIN + '/lab/AXIAL.md', MAIN + '/lab/REVIEW-1.md',
     'https://www.feynmanlectures.caltech.edu/III_06.html',
     'https://academic.oup.com/book/27757',
     'https://doi.org/10.1103/RevModPhys.75.281',
@@ -40,9 +41,9 @@ REFERENCES = {
     'https://arxiv.org/pdf/1509.07712#page=12',
     SOURCE + '/notes/2026-12-19-spin-benchmark-plan.md',
     SOURCE + '/bench/methods/CAP96.md',
-    LAB, REVIEW + '/lab/MPS.md', REVIEW + '/PROVENANCE.md',
+    LAB, MAIN + '/lab/MPS.md', MAIN + '/PROVENANCE.md',
 }
-ANCHORS = {'#methods', '#method-sources', '#n7', '#comparison', '#trace', '#reading', '#isotopes', '#mps-output', '#experiment', '#parameters', '#model', '#more', '#mps', '#spectra',
+ANCHORS = {'#feedback', '#methods', '#method-sources', '#n7', '#comparison', '#trace', '#reading', '#isotopes', '#mps-output', '#experiment', '#parameters', '#model', '#more', '#mps', '#spectra',
            '#spectral-model', '#notes', '#n1', '#n2', '#n3', '#n4', '#n5', '#n6'}
 
 
@@ -156,6 +157,16 @@ class PageTests(unittest.TestCase):
             self.assertEqual(self.ids[name], 'select')
         for label in ['Textbooks','Review articles','Milestone papers','perpendicular Raman beams','ordering is an assumption']:
             self.assertIn(label, self.notes)
+
+    def test_published_version_and_feedback(self):
+        release = json.loads((ROOT / 'metadata.json').read_text())['release']
+        self.assertIn('v'+release['version'], self.text)
+        self.assertIn('version: "' + release['version'] + '"', (ROOT / 'CITATION.cff').read_text())
+        self.assertIn('v'+release['version'], (ROOT / 'README.md').read_text())
+        self.assertNotIn('/blob/review/', self.html)
+        self.assertEqual(self.ids['feedback'], 'section')
+        self.assertIn('Student feedback', self.text)
+        self.assertIn('Replies to issue #2 are public', self.notes)
 
     def test_C7_editorial_constraints(self):
         self.assertNotRegex(self.text.lower(), r'reproduc|digitis|measured series|\bfunding\b|\bprojects?\b|\bplans?\b')

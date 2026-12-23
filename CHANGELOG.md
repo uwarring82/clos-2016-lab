@@ -1,10 +1,10 @@
-## 0.4.0-rc.1 (review branch, 2026-12-23 14:29 UTC)
+## 0.4.0 (2026-12-23 14:54 UTC)
 
 - Compare bond caps 12 and 16 with [six uncompressed thermal references](bench/thermal/README.md), including five mixed-isotope ions on resonance. Report the differences from the printed Fig. 2c statistics.
 - Add a [random-phase solver](lab/PHASES.md) with seeded sampling, partial results, pointwise standard errors, jackknife estimates and a correction for sampling noise in the window variance.
 - Explore inequivalent spin sites in both simulators. Recalculate mode frequencies, couplings and the diagram for each ordering.
 - Add a [methods guide](lab/METHODS.md), the linear spin–boson Hamiltonian, the bath correlation and portable local [comparison records](schema/benchmark-record.json).
-- Keep the public site at v0.3.0 during review. Release tags and CI remain separate work.
+- Invite students to share [first impressions](https://github.com/uwarring82/clos-2016-lab/issues/2) after trying the lab.
 
 ## 0.3.0 (2026-12-23 13:05 UTC)
 

@@ -27,9 +27,9 @@ OpenAI Codex implemented this update after [Claude’s review of 3458be5](https:
 - `metadata.json` fixes the release label and UTC timestamp for repeatable builds. The dense hash covers the UTF-8 sources of `explorer/eigen.js`, `explorer/hermitian.js` and `lab/engine.js` in order. The MPS hash covers `explorer/eigen.js`, `lab/mps.js`, `lab/vector.js` and `page/worker.js`. File boundaries use a newline, a semicolon and a newline as in the worker assembly. Both downloads include the actual numerical inputs.
 
 
-## Thermal comparison, review build v0.4.0-rc.1, 2026-12-23
+## Thermal comparison, v0.4.0, 2026-12-23
 
-OpenAI Codex implemented this review branch following the [v0.3.0 review](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377579) and the [methods discussion](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377962). The reference curves are fresh calculations. The public release remains v0.3.0.
+OpenAI Codex implemented this update following the [v0.3.0 review](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377579) and the [methods discussion](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377962). The reference curves are fresh calculations. The numerical engines and six comparison cases are unchanged from [review candidate 8768b33](https://github.com/uwarring82/clos-2016-lab/commit/8768b33633313304433bb60320c83a8412e627f6). The [invitation for student feedback](https://github.com/uwarring82/clos-2016-lab/issues/2) is open.
 
 - [Six pinned comparisons](bench/thermal/README.md) include all input parameters, uncertainty definitions and regeneration instructions. Each independent reference uses Python and C++ with SciPy matrix exponentiation. The paired MPS curves use the lab's JavaScript engine. The grid, basis, placement and gate convention match.
 - [Browser random phases](lab/PHASES.md) adapt the approach already used in the sandbox and in `numerics/clos_mf.py`. The browser and the reference generator use independent random number implementations. A common seed does not imply matching individual phase draws across implementations.

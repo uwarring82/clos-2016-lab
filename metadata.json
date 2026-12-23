@@ -25,9 +25,9 @@
   },
   "default_ions": 2,
   "detunings_MHz": [
-    0,
-    0.7,
-    -0.7
+    0.95,
+    0.95,
+    0.95
   ],
   "spectra": [
     "energy_population",
@@ -57,8 +57,8 @@
     "default_seed": 20261223
   },
   "release": {
-    "version": "0.4.0",
-    "builtUtc": "2026-12-23T14:54:57Z"
+    "version": "0.5.0",
+    "builtUtc": "2026-12-23T19:57:43Z"
   },
   "mass_model": "mixed"
 }

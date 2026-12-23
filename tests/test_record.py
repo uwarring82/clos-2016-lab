@@ -40,7 +40,7 @@ class RecordTests(unittest.TestCase):
         # Version 0.2.0 included line arrays without the four summary metrics.
         original = copy.deepcopy(record)
         for sample in original['result']['spectra']:
-            for key in ('deltaInfinity', 'deltaWindow', 'dEff', 'dMix'):
+            for key in ('deltaInfinity', 'deltaWindow', 'dEff', 'dMix', 'microcanonical', 'meanInfinity', 'meanWindow'):
                 del sample[key]
         validate(original, schema)
         # Older records omit the entire comparison. Constant spin traces have
@@ -76,6 +76,9 @@ class RecordTests(unittest.TestCase):
                             (('result', 'spectra', 1, 'deltaInfinity'), None),
                             (('result', 'spectra', 1, 'deltaInfinity'), -.01),
                             (('result', 'spectra', 1, 'deltaWindow'), -.01),
+                            (('result', 'spectra', 1, 'microcanonical'), 'bad'),
+                            (('result', 'spectra', 1, 'meanInfinity'), 'bad'),
+                            (('result', 'spectra', 1, 'meanWindow'), 'bad'),
                             (('result', 'spectra', 1, 'dEff'), 0),
                             (('result', 'spectra', 1, 'dMix'), 'bad'),
                             (('result', 'spectra', 2, 'extra'), 0)]:

@@ -1,6 +1,8 @@
 # Spin–phonon numerical lab
 
-**v0.4.0 · 2026-12-23 14:54 UTC** · [Open the lab](https://uwarring82.github.io/clos-2016-lab/) · [Review of v0.3.0](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377579) · [Methods discussion](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377962)
+**v0.5.0 · 2026-12-23 19:57 UTC** · [Open the lab](https://uwarring82.github.io/clos-2016-lab/) · [Review of v0.3.0](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377579) · [Methods discussion](https://github.com/uwarring82/clos-2016-lab/issues/1#issuecomment-7995377962)
+
+This lab has a sister project, [From Hahn to twirling in 60 seconds](https://uwarring82.github.io/from-hahn-to-twirling-in-60-seconds/simulator.html). Both projects start from experiments of the same trapped-ion group, and both ask what a fading spin signal means. In 2014, a scattered photon destroyed the spin’s coherence (the fixed phase between up and down), and this loss was the signal ([Clos et al., Phys. Rev. Lett. 112, 113003](https://doi.org/10.1103/PhysRevLett.112.113003)). In 2016, the spin shared its state with the ions’ vibrations, and time averages of the spin approached a thermal value (what an average over states of similar energy predicts) although the whole system stayed isolated. A signal can also fade for a simpler reason: we average over opposite results. A fading signal alone does not tell you which of these happened.
 
 For offline use, [save the single HTML file](https://raw.githubusercontent.com/uwarring82/clos-2016-lab/main/docs/index.html) and open it in a modern browser. Computations run locally in stoppable workers. The page has no external dependencies. The additions are **exploratory, not reviewed by a person**.
 
@@ -8,9 +10,23 @@ For offline use, [save the single HTML file](https://raw.githubusercontent.com/u
 
 ## A first experiment
 
-The page starts a two-ion example. Change the mode in the diagram to see in-phase motion or stretching. Then change **stage 2** to zero and run again. The time trace should now pass through its first switch as if the first two stages were one. The first two spectra should match because the two detunings are equal.
+The page opens with two ions at Δ = Ω in every stage, so the drive stays constant. Ω is the drive rate; detuning Δ is the difference between the drive frequency and the spin’s resonance frequency. First run one, then two, then three ions at Δ = Ω. Compare time average, thermal value and fluctuation. The paper found that time averages approach microcanonical averages while fluctuations decrease as the system grows. Our model keeps only a limited number of phonons and may differ. Three ions can take over a minute.
 
-- **[Spectra](https://uwarring82.github.io/clos-2016-lab/#spectra)** compare occupied energy levels and spin-z oscillation power for three fixed detunings, each with the same initial state. Compare the finite-window fluctuations with δ∞ and examine both effective dimensions. Change the binning or inspect individual lines. The time trace instead follows all three stages consecutively.
+<details><summary>Our values, to compare after your own run</summary>
+
+| Ions | Time average (forever) | Thermal value | Fluctuation (forever) |
+|---:|---:|---:|---:|
+| 1 | 0.011 | −0.008 | 0.270 |
+| 2 | −0.171 | −0.165 | 0.161 |
+| 3 | −0.206 | −0.199 | 0.064 |
+
+Default settings, cutoffs 16, 10 and 6. For three ions the cutoff is lower than in the paper. These are model values, not measurements.
+
+</details>
+
+As a second step, choose **Try three stages** (0, +0.700, −0.700 MHz). This sequence is our extension; the paper used constant detuning. **Set all Δ to zero** is also available. Equal detunings show one set of spectral results.
+
+- **[Spectra](https://uwarring82.github.io/clos-2016-lab/#spectra)** show occupied energy levels and spin-z oscillation power for each distinct detuning, with the same initial state. Compare the time average with the thermal value, then the fluctuation. Both infinite-time and 1–13-period averages and fluctuations are shown. Use each chart’s slider to read a bin’s range and value. The time trace follows all three stages consecutively.
 - **[More observables](https://uwarring82.github.io/clos-2016-lab/#more)** includes the three spin components, occupations, entropy, trace distances, a sampled backflow bound and optional logarithmic negativity. The dense engine supports thermal, Fock and coherent preparations for one to three ions. Three ions may take over a minute.
 - **[Longer chains](https://uwarring82.github.io/clos-2016-lab/#mps)** offers matrix product states (MPS) and random-phase thermal vectors for one to five ions. Start with the thermal preparation, switch between the two constant detunings, or try a custom three-stage protocol. The pure-state options are vacuum or one phonon per mode. Change a numerical setting and repeat to compare shared times. See [derivation and benchmarks](lab/MPS.md).
 - **[Model](https://uwarring82.github.io/clos-2016-lab/#model)** labels the Hamiltonian and gives frequencies, coupling parameters and spectral conventions.
@@ -46,7 +62,7 @@ For three ions nc is at most 6 here, while the paper used nc = 9 to 20, so three
 
 The dense model supports 1 to 3 ions with a finite cutoff. Default cutoffs are 16, 10 and 6. Maxima are 20, 20 and 6. Cutoff comparisons and retained initial population are diagnostics, not accuracy guarantees. Finite time sampling can miss backflow.
 
-The default initial spin is theta = 0 (UP). On load and when the ion count changes, each stage defaults to 13/(3*drive) µs, rounded to four decimals, with drive in MHz and tau_S = 1/drive µs. The total is approximately 13 tau_S (17.8, 13.7 or 10.2 µs). Durations remain editable. The editable detunings default to 0, +0.700 and −0.700 MHz, following the [signed numerical benchmark](https://github.com/uwarring82/clos-prl-2016-sandbox/blob/099835436740b133afcdbc36ff093828436f3f5c/notes/2026-12-19-spin-benchmark-plan.md) for one and two ions. The negative detuning is a sign check. The three-stage protocol is an illustrative extension. **Set all Δ to zero** restores the previous resonant sequence.
+The default initial spin is theta = 0 (UP). On load and when the ion count changes, each stage defaults to 13/(3*drive) µs, rounded to four decimals, with drive in MHz and tau_S = 1/drive µs. The total is approximately 13 tau_S (17.8, 13.7 or 10.2 µs). Durations remain editable. All detunings start at Ω and follow the new drive when the ion count changes while all three still match Ω. **Try three stages** loads 0, +0.700 and −0.700 MHz. **Set all Δ to zero** gives a constant resonant drive.
 
 `tests/paper.test.js` compares the time-averaged spin from 1/drive to 13/drive, with detuning equal to drive. The one-ion mean is compared with the measured Fig. 2(c) value 0.01(2). The two-ion target −0.196 is an engine regression value. Explicit DOWN initial states provide negative controls. The mean checks only tell the two initial spin states apart. A separate mixed-isotope regression gives a one-ion fluctuation of 0.308 using the 97-point grid. This differs from 0.23(2) in Fig. 2(c). Even the uncompressed five-ion calculation at Δ = Ω gives μ ≈ −0.208 and δ ≈ 0.124, compared with −0.12(1) and 0.08(1) in the figure. The preset does not determine the precise experimental detuning or include readout imperfections.
 

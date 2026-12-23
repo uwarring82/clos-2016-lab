@@ -1,3 +1,10 @@
+## 0.5.0 (2026-12-23 19:57 UTC)
+
+- Start with constant detuning at the preset drive and guide a one-to-three-ion comparison.
+- Add microcanonical and time averages beside spin fluctuations; keep older records valid.
+- Add labelled keyboard bin readers to both spectral charts.
+- State the status under the title, explain the first terms, and link the sister project on echoes and twirling.
+
 ## 0.4.0 (2026-12-23 14:54 UTC)
 
 - Compare bond caps 12 and 16 with [six uncompressed thermal references](bench/thermal/README.md), including five mixed-isotope ions on resonance. Report the differences from the printed Fig. 2c statistics.

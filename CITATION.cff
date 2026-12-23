@@ -7,7 +7,7 @@ authors:
   - given-names: Ulrich
     family-names: Warring
     affiliation: "Institute of Physics, University of Freiburg"
-version: "0.4.0"
+version: "0.5.0"
 date-released: 2026-12-23
 repository-code: "https://github.com/uwarring82/clos-2016-lab"
 references:

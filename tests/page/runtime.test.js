@@ -79,7 +79,7 @@ test('C1/C5/C6: default run, presets, flags, common axes and pure-state labels',
       assert.equal(Number(h.$('cutoff').max), [20,20,6][N-1]);
       for (let i = 0; i < 3; i++) {
         assert.equal(Number(h.$(`duration-${i}`).value), Number((13 / (3 * bundle.presets[N-1].drive)).toFixed(4)));
-        assert.equal(Number(h.$(`det-${i}`).value), [0,.7,-.7][i]);
+        assert.equal(Number(h.$(`det-${i}`).value), bundle.presets[N-1].drive);
       }
       h.run(); await until(()=>!h.$('run').disabled);
       assert.match(h.$('status').textContent, /complete/i);
@@ -87,16 +87,21 @@ test('C1/C5/C6: default run, presets, flags, common axes and pure-state labels',
       assert.deepEqual(config.omega, bundle.presets[N-1].omega);
       assert.equal(config.massModel,'mixed');
       assert.deepEqual(config.masses,bundle.axial[N-1].masses);
-      assert.equal(h.$('metrics').children[0].children[2].children.length,3);
+      assert.equal(h.$('metrics').children[0].children[2].children.length,1);
       assert.equal(config.spin.theta, 0);
       assert.equal(config.modes.length, N);
       assert.deepEqual(config.modes.map(m=>m.nbar), bundle.presets[N-1].nbar);
       assert.equal(h.$('entropy-title').textContent, 'Spin entropy (bits)');
       assert.equal(h.$('spectral-results').hidden, false);
-      for(const id of ['energies','gaps']) assert.equal(h.$(id).children.filter(e=>e.className==='density').length,3);
+      for(const id of ['energies','gaps']) assert.equal(h.$(id).children.filter(e=>e.className==='density').length,1);
+      for(const id of ['energy-bin-0','gap-bin-0']) {
+        const probe=h.$(id);
+        probe.value='79'; probe.oninput();
+        assert.match(probe['aria-valuetext'], /MHz/);
+      }
       assert.equal(h.$('axial').children.length,N);
       assert.ok(h.$('trace').children.length);
-      assert.equal(h.$('peak-table').children.length,3);
+      assert.equal(h.$('peak-table').children.length,1);
       assert.equal(Number(h.$('neg-time').value), h.$('neg-time').children.length - 1);
       assert.doesNotMatch(h.$('run-state').textContent, /[{}\[\]]/);
       const names = ['spin','occupation','entropy','distance-x','distance-y','distance-z'];

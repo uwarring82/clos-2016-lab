@@ -156,7 +156,7 @@ function setupViews({$, model, bundle, svgNode, number, fmt, stageColors}) {
     const svg = svgNode('svg',{viewBox:'0 0 '+width+' 207',role:'img','aria-label':
       c.N+' ions. Spin z from '+fmt(Math.min(...r.sz))+' to '+fmt(Math.max(...r.sz))+' over '+fmt(final)+' microseconds. Use the slider for exact samples.'});
     let start = 0;
-    const fixed = prefix==='mps-' && c.stages.every(s=>s.det===c.stages[0].det);
+    const fixed = c.stages.every(s=>s.det===c.stages[0].det);
     const segments = fixed ? [{det:c.stages[0].det,duration:final}] : c.stages;
     segments.forEach(({det,duration},i) => {
       const x0=x(start), x1=x(start+duration), span=x1-x0;
@@ -214,7 +214,7 @@ function setupViews({$, model, bundle, svgNode, number, fmt, stageColors}) {
         mass+=w[j];
       }
       return {a,w,top,det:c.stages[i].det,limit:a[stop]||0};
-    });
+    }).filter((row,i)=>c.stages.findIndex(s=>s.det===row.det)===i);
     const low=energy?Math.min(0,...rows.map(v=>v.a[0])):0;
     const high=Math.max(...rows.map(v=>v.limit),low+.01);
     const dx=(high-low)/bins;
@@ -250,24 +250,40 @@ function setupViews({$, model, bundle, svgNode, number, fmt, stageColors}) {
       const count = width<340? 2:4;
       for(let k=0;k<=count;k++)svg.append(text(left+(right-left)*k/count,104,compact(low+(high-low)*k/count),
         {'text-anchor':k===0?'start':k===count?'end':'middle'}));
-      wrap.append(head,svg);host.append(wrap);
+      const marker=svgNode('rect',{y:8,width:step,height:78,fill:'none',stroke:'#984516','stroke-width':2,'pointer-events':'none'});
+      svg.append(marker);
+      const probe=html('input'), readout=html('output'), probeLabel=html('label');
+      probe.id=(energy?'energy':'gap')+'-bin-'+i;
+      Object.assign(probe,{type:'range',min:0,max:bins-1,step:1,value:0});
+      probeLabel.htmlFor=probe.id;
+      probeLabel.textContent=(energy?'Energy':'Frequency')+' bin · '+label;
+      readout.setAttribute('for',probe.id);
+      probe.oninput=()=>{
+        const k=+probe.value;
+        marker.setAttribute('x',left+k*step);
+        const value=fmt(low+dx*k)+' to '+fmt(low+dx*(k+1))+' MHz · '+fmt(row.values[k])+' per MHz';
+        readout.textContent=value; probe.setAttribute('aria-valuetext',value);
+      };
+      probe.oninput();
+      wrap.append(head,svg,probeLabel,probe,readout);host.append(wrap);
     }
     host.append(html('p',(energy?'Energy / h (MHz) · Probability':'Frequency (MHz) · Power')+' per MHz · Bin width '+fmt(dx)+' MHz'));
   }
   function spectra(r,c,reset) {
     $('spectral-results').hidden=false;
-    const dets = c.stages.map(s=>s.det);
+    const unique=r.spectra.map((s,i)=>({s,det:c.stages[i].det})).filter((row,i)=>c.stages.findIndex(s=>s.det===row.det)===i);
+    const dets = unique.map(row=>row.det);
     $('spectral-status').textContent = c.N+' '+(c.N===1?'ion':'ions')+' · '+dets.map(signed).join(' / ')+' MHz · '+
       (new Set(dets).size===3?'Scales match across detunings for each quantity.':'Equal detunings give identical spectra.');
     density(r,c,true); density(r,c,false);
     if(!reset)return;
     $('metrics').replaceChildren();
     const metric = x => Number.isFinite(x) ? compact(x) : '—';
-    table($('metrics'),'Fixed detuning · spin fluctuations and level counts',
-      ['Δ (MHz)','δ₁–₁₃','δ∞','D_eff','D_mix'],
-      r.spectra.map((s,i)=>[signed(dets[i]),...['deltaWindow','deltaInfinity','dEff','dMix'].map(k=>metric(s[k]))]));
+    table($('metrics'),'Fixed detuning · spin averages, fluctuations and level counts',
+      ['Δ (MHz)','Time average (forever)','Thermal value','Fluctuation (forever)','Time average (1–13 periods)','Fluctuation (1–13 periods)','D_eff','D_mix'],
+      unique.map(({s,det})=>[signed(det),...['meanInfinity','microcanonical','deltaInfinity','meanWindow','deltaWindow','dEff','dMix'].map(k=>metric(s[k]))]));
     $('peak-table').replaceChildren();
-    for(const [i,s] of r.spectra.entries()){
+    for(const [i,{s}] of unique.entries()){
       const strongest=w=>w.reduce((a,v,k)=>{
         if(v>0&&(a.length<5||v>w[a[4]])){a.push(k);a.sort((x,y)=>w[y]-w[x]);a.length=Math.min(5,a.length);}
         return a;

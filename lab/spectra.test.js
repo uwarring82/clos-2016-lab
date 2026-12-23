@@ -57,6 +57,25 @@ test('uncoupled thermal ladder adds equal gaps coherently, including spin phase'
       // +z gives a cosine of amplitude (Ω/gap)², +y a sine of amplitude Ω/gap.
       close(s.power[0],.5*(c.drive/gap)**(theta===0?4:2));
       close(s.deltaInfinity,Math.sqrt(s.power[0]));
+      close(s.meanInfinity,theta===0?(c.stages[i].det/gap)**2:0);
+      const values=Array.from({length:97},(_,k)=>{
+        const phase=2*Math.PI*gap*(1+k/8)/c.drive;
+        return theta===0?(c.stages[i].det/gap)**2+(c.drive/gap)**2*Math.cos(phase):c.drive/gap*Math.sin(phase);
+      });
+      close(s.meanWindow,sum(values)/97);
+      // Independent uncoupled energies: omega*n ± gap/2, z = ±det/gap.
+      const probabilities=Array.from({length:c.nc+1},(_,n)=>(.8/1.8)**n);
+      const norm=sum(probabilities), occupation=sum(probabilities.map((p,n)=>n*p))/norm;
+      const motionVariance=sum(probabilities.map((p,n)=>(n-occupation)**2*p))/norm;
+      const spinEnergy=c.stages[i].det*Math.cos(theta)/2;
+      const E=c.omega[0]*occupation+spinEnergy;
+      const variance=c.omega[0]**2*motionVariance+gap**2/4-spinEnergy**2;
+      const levels=probabilities.flatMap((_,n)=>[-1,1].map(sign=>({
+        log:-4*(c.omega[0]*n+sign*gap/2-E)**2/variance,z:sign*c.stages[i].det/gap
+      })));
+      const shift=Math.max(...levels.map(x=>x.log));
+      const thermal=sum(levels.map(x=>Math.exp(x.log-shift)*x.z))/sum(levels.map(x=>Math.exp(x.log-shift)));
+      close(s.microcanonical,thermal);
     });
   }
 });
@@ -67,7 +86,7 @@ test('spectra ignore switch times, stage order and the sampling grid',()=>{
   const a=run(c).spectra;
   const b=run({...c,samples:17,stages:c.stages.slice().reverse().map(s=>({...s,duration:1}))}).spectra.reverse();
   a.forEach((s,i)=>{
-    for(const key of ['deltaInfinity','deltaWindow','dEff','dMix'])close(s[key],b[i][key]);
+    for(const key of ['deltaInfinity','deltaWindow','dEff','dMix','meanInfinity','meanWindow','microcanonical'])close(s[key],b[i][key]);
     close(s.dEff,s.dMix); // single pure component
     for(const key of ['energy','weight','frequency','power']){
       assert.equal(s[key].length,b[i][key].length);
@@ -82,6 +101,8 @@ test('constant spin-z signal has no positive-frequency lines',()=>{
     assert.deepEqual(s.power,[]);
     assert.equal(s.deltaInfinity,0);
     assert.equal(s.deltaWindow,null);
+    assert.equal(s.meanWindow,null);
+    close(s.meanInfinity,1);
     close(sum(s.weight),1);
   }
 });
@@ -127,5 +148,28 @@ test('fixed-detuning window uses the same sample SD as a run without switching',
   assert.equal(window.length,97);
   const mean=sum(window)/window.length;
   const sd=Math.sqrt(sum(window.map(x=>(x-mean)**2))/(window.length-1));
-  for(const s of r.spectra)close(s.deltaWindow,sd);
+  for(const s of r.spectra){close(s.deltaWindow,sd);close(s.meanWindow,mean);}
+});
+
+test('zero energy spread has no thermal reference',()=>{
+  for(const s of run(config({drive:0,nc:3,modes:[{type:'fock',n:0}]})).spectra){
+    assert.equal(s.microcanonical,null);
+    close(s.meanInfinity,1);
+  }
+  const c=config({nc:3,eta:[0],spin:{theta:Math.atan2(.73,.7),phi:0},modes:[{type:'fock',n:0}],
+    stages:Array.from({length:3},()=>({det:.7,duration:.1}))});
+  assert.equal(run(c).spectra[0].microcanonical,null);
+});
+
+test('infinite mean retains coherences in degenerate blocks',()=>{
+  const vm=require('node:vm'), fs=require('node:fs'), context={};
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(__dirname+'/engine.js','utf8'),context);
+  // In a rotated degenerate subspace the observable is off diagonal.
+  const rho={re:[.5,.5,0,.5,.5,0,0,0,0],im:Array(9).fill(0)};
+  const z={re:[0,1,0,1,0,0,0,0,-1],im:Array(9).fill(0)};
+  const s=context.labSpectrum([0,5e-11,1],rho,z,[],[],0);
+  close(s.meanInfinity,1);
+  assert.equal(s.dEff,null);
+  assert.equal(s.meanWindow,null);
 });

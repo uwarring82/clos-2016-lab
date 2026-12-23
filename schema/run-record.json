@@ -638,6 +638,15 @@
                   "minimum": 0
                 }
               },
+              "microcanonical": {
+                "type": ["number", "null"]
+              },
+              "meanInfinity": {
+                "type": ["number", "null"]
+              },
+              "meanWindow": {
+                "type": ["number", "null"]
+              },
               "deltaInfinity": {
                 "type": "number",
                 "minimum": 0

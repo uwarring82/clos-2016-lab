@@ -25,6 +25,14 @@ Tests check analytic limits, conservation, state conventions, stage continuity, 
 
 Every dense `run` also returns three `spectra` objects. For each stage detuning, diagonalize the same truncated Hamiltonian used for time evolution. Reuse its eigenvectors to transform **the original, projected and normalized** density operator. The state propagated from earlier stages enters only the time trace. Neither the duration nor the sample grid sets the spectral resolution.
 
+Three optional fields compare spin averages (older records may omit them):
+
+- `microcanonical` is the thermal reference Σ_b P_b (σ_z)_bb over **all** eigenstates of the truncated Hamiltonian. Following Supplemental Eqs. 17–19 of arXiv:1509.07712v2, P_b is proportional to exp[−(E_b−E)²/(dE/2)²], with E = ⟨H⟩ and dE² = ⟨H²⟩−E² in the prepared state. Energies here are divided by h. We normalize after subtracting the largest log weight. Zero energy spread (within roundoff), or an ill-defined ensemble, gives `null`.
+- `meanInfinity` is the infinite-time average of ⟨σ_z⟩. It keeps coherences within degenerate energy blocks, using 10⁻¹⁰ MHz from the first level in each block.
+- `meanWindow` is the mean over the same 97 times as `deltaWindow`; zero drive gives `null` for both window values.
+
+The page starts with two ions and all stages at Δ = Ω. When the ion count changes, detunings that all match the old drive follow the new drive. Equal detunings share one displayed result. “Try three stages” loads 0, +0.700, −0.700 MHz as a second experiment.
+
 - `energy` and `weight` are paired eigenvalues of H/h (MHz, possibly negative) and populations ρᵢᵢ. Repeated eigenvalues may have basis-dependent individual populations. The sum in each degenerate subspace is invariant.
 - `frequency` and `power` are paired positive gaps g in MHz and one-sided weights 2|Σ ρᵢⱼ Zⱼᵢ|² with Z = σz. The sum is over εⱼ − εᵢ = g. This is the line spectrum of the expectation value at fixed detuning. The factor of two accounts for both signs of frequency. The constant component is omitted. This quantity is distinct from a bath spectral density or a two-time noise spectrum.
 - The solver treats gaps at most 10⁻¹⁰ MHz as zero and groups gaps within that tolerance of the first frequency in each group. It coherently sums complex contributions before squaring. It omits at most 10⁻⁸ of total non-DC power, retaining ties and leaving the surviving lines unscaled. A constant spin signal can have empty gap arrays.

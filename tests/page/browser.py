@@ -20,8 +20,20 @@ def check(page):
     loc = page.locator
     loc('#status').filter(has_text='Run complete').wait_for(timeout=60000)
     assert loc('#chain svg').count() == 1
-    assert loc('.density svg').count() == 6
-    assert loc('#metrics tbody tr').count() == 3
+    assert loc('.density svg').count() == 2
+    assert loc('#metrics tbody tr').count() == 1
+    assert [loc('#det-'+str(i)).input_value() for i in range(3)] == ['0.95']*3
+    for chart in ['#energies', '#gaps']:
+        slider = loc(chart+' input[type=range]')
+        assert loc(chart+' label').get_attribute('for') == slider.get_attribute('id')
+        slider.focus()
+        slider.press('End')
+        assert slider.input_value() == '79'
+        assert 'MHz' in loc(chart+' output').inner_text()
+        assert slider.get_attribute('aria-valuetext') == loc(chart+' output').inner_text()
+        assert loc(chart+' svg rect[stroke]').get_attribute('x') is not None
+        slider.press('Home')
+        assert slider.input_value() == '0'
     assert 'BR' in loc('#chain').inner_text() and 'RR' in loc('#chain').inner_text()
     assert loc('.version time').get_attribute('datetime').endswith('Z')
     loc('a[href="#feedback"]').click()
@@ -47,21 +59,23 @@ def check(page):
     assert 'opposite' in loc('#motion').inner_text()
     loc('#sample').focus()
     loc('#sample').press('End')
-    assert 'Stage 3' in loc('#readout').inner_text()
+    assert 'periods' in loc('#readout').inner_text()
     loc('#bins').select_option('160')
     loc('#extent').select_option('all')
     loc('#peak-list summary').click()
-    assert loc('#peak-table table').count() == 3
+    assert loc('#peak-table table').count() == 1
     with page.expect_download() as downloaded:
         loc('#download').click()
     record = json.loads(downloaded.value.path().read_text())
     validate(record, json.loads((ROOT / 'schema/run-record.json').read_text()))
-    assert [s['det'] for s in record['config']['stages']] == [0, .7, -.7]
+    assert [s['det'] for s in record['config']['stages']] == [record['config']['drive']]*3
+    assert all(k in record['result']['spectra'][0] for k in ['microcanonical', 'meanInfinity', 'meanWindow'])
     assert len(record['result']['spectra']) == 3
     loc('a[href="#more"]').click()
     loc('#spin-plot svg').wait_for(state='visible')
     assert loc('.plot svg').count() == 6
     loc('#ions').select_option('3')
+    assert [loc('#det-'+str(i)).input_value() for i in range(3)] == ['1.28']*3
     assert loc('#pending').is_visible()
     loc('#run').click()
     loc('#stop').wait_for(state='visible')
@@ -70,6 +84,18 @@ def check(page):
     loc('#status').filter(has_text='Stopped').wait_for()
     assert time.monotonic() - start < 2
     assert loc('#download').is_disabled()
+    loc('#ions').select_option('1')
+    assert [loc('#det-'+str(i)).input_value() for i in range(3)] == ['0.73']*3
+    loc('#three-stages').click()
+    assert [float(loc('#det-'+str(i)).input_value()) for i in range(3)] == [0, .7, -.7]
+    loc('#run').click()
+    loc('#status').filter(has_text='Run complete').wait_for()
+    assert loc('.density svg').count() == 6
+    assert loc('#metrics tbody tr').count() == 3
+    loc('#ions').select_option('2')
+    assert [float(loc('#det-'+str(i)).input_value()) for i in range(3)] == [0, .7, -.7]
+    loc('#reset').click()
+    assert [loc('#det-'+str(i)).input_value() for i in range(3)] == ['0.95']*3
     loc('#ions').select_option('1')
     loc('#settings summary').click()
     loc('#mass').select_option('legacy')

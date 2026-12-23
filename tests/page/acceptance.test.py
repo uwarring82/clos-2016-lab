@@ -38,6 +38,8 @@ REFERENCES = {
     'https://doi.org/10.1103/PhysRevE.50.888',
     'https://doi.org/10.1103/PhysRevLett.76.1796',
     'https://doi.org/10.1103/PhysRevLett.117.170401',
+    'https://doi.org/10.1103/PhysRevLett.112.113003',
+    'https://uwarring82.github.io/from-hahn-to-twirling-in-60-seconds/simulator.html',
     'https://arxiv.org/pdf/1509.07712#page=12',
     SOURCE + '/notes/2026-12-19-spin-benchmark-plan.md',
     SOURCE + '/bench/methods/CAP96.md',
@@ -142,7 +144,7 @@ class PageTests(unittest.TestCase):
                               ('run', 'button'), ('stop', 'button')]:
                 self.assertEqual(self.ids[prefix + name], tag)
         for name in ['mode-table', 'energies', 'gaps', 'extent', 'bins', 'peak-table',
-                     'mps-n', 'mps-nc', 'bond', 'steps', 'mps-save']:
+                     'mps-n', 'mps-nc', 'bond', 'steps', 'mps-save', 'three-stages']:
             self.assertIn(name, self.ids)
         for text in ['Each spectrum starts with the same initial state',
                      'carries the state from one stage to the next', 'four or five axial modes',
@@ -166,6 +168,8 @@ class PageTests(unittest.TestCase):
         self.assertNotIn('/blob/review/', self.html)
         self.assertEqual(self.ids['feedback'], 'section')
         self.assertIn('Student feedback', self.text)
+        self.assertIn('has not been reviewed by a person', self.text)
+        self.assertNotIn('[[', self.text)
         self.assertIn('Replies to issue #2 are public', self.notes)
 
     def test_C7_editorial_constraints(self):

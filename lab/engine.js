@@ -136,11 +136,11 @@ function labParticipation(components,v,n){
 
 // Eq. (7), with a fixed comparison grid independent of the switched run.
 function labWindow(e,rho,z,drive){
-  if(drive===0)return null;
+  if(drive===0)return {deltaWindow:null,meanWindow:null};
   const period=1/Math.abs(drive),times=Array.from({length:97},(_,k)=>(1+k/8)*period);
   const values=labCurve(rho,z,e,times,e.length,period/8);
   const mean=values.reduce((sum,x)=>sum+x,0)/values.length;
-  return Math.sqrt(values.reduce((sum,x)=>sum+(x-mean)**2,0)/(values.length-1));
+  return {meanWindow:mean,deltaWindow:Math.sqrt(values.reduce((sum,x)=>sum+(x-mean)**2,0)/(values.length-1))};
 }
 
 // Spectra of the same preparation held at one detuning indefinitely.
@@ -191,8 +191,26 @@ function labSpectrum(e,rho,spinZ,v,components,drive){
   const degenerate=energy.some((x,i)=>i>0 && x-energy[i-1]<=tolerance);
   const dMix=degenerate?null:1/weight.reduce((sum,p)=>sum+p*p,0);
   const dEff=degenerate?null:labParticipation(components,v,n);
-  const deltaWindow=labWindow(e,rho,spinZ,drive);
-  return {energy,weight,frequency,power,deltaInfinity:Math.sqrt(total),deltaWindow,dEff,dMix};
+  // Keep coherences within each unresolved energy block in the DC value.
+  let meanInfinity=0;
+  for(let first=0;first<n;){
+    let end=first+1;
+    while(end<n && e[end]-e[first]<=tolerance)end++;
+    for(let i=first;i<end;i++)for(let j=first;j<end;j++)meanInfinity+=rho.re[i*n+j]*z[i*n+j];
+    first=end;
+  }
+  const E=energy.reduce((sum,x,i)=>sum+x*rho.re[i*n+i],0);
+  // Centered second moment avoids subtracting two nearly equal large numbers.
+  const variance=energy.reduce((sum,x,i)=>sum+(x-E)**2*rho.re[i*n+i],0);
+  let microcanonical=null;
+  if(Number.isFinite(variance) && variance>16*Number.EPSILON*Math.max(1,...energy.map(x=>x*x))){
+    const logs=energy.map(x=>-4*(x-E)**2/variance), shift=Math.max(...logs);
+    const weights=logs.map(x=>Math.exp(x-shift)), norm=weights.reduce((a,b)=>a+b,0);
+    const value=weights.reduce((sum,p,i)=>sum+p*z[i*n+i],0)/norm;
+    if(Number.isFinite(value))microcanonical=value;
+  }
+  const {deltaWindow,meanWindow}=labWindow(e,rho,spinZ,drive);
+  return {energy,weight,frequency,power,deltaInfinity:Math.sqrt(total),deltaWindow,meanWindow,meanInfinity,microcanonical,dEff,dMix};
 }
 
 function labCalculate(c,onProgress,requested,withSpectra=false){

@@ -11,6 +11,7 @@
   }
   const defaults = [16, 10, 6], maxima = [20, 20, 6];
   const example = [0,.7,-.7];
+  let presetDrive = null;
   const stageColors = ['#08665f','#a5441a','#5b51a4'];
   const colors = ['#155f9c', '#9d367c', '#3c7422'];
   let worker = null, result = null, runConfig = null;
@@ -43,6 +44,9 @@
   function preset() {
     $('site').value='0';
     const N = number('ions'), p = model(N, $('mass').value,number('site'));
+    if(presetDrive===null || example.every((_,i)=>number('det-'+i)===presetDrive))
+      example.forEach((_,i)=>{ $('det-'+i).value=p.drive; });
+    presetDrive=p.drive;
     for (let i = 0; i < 3; i++) $(`duration-${i}`).value = (13 / (3 * p.drive)).toFixed(4);
     Object.assign($('cutoff'), {value:defaults[N - 1], min:defaults[N - 1], max:maxima[N - 1]});
     $('preset-details').textContent = 'Drive Ω = '+p.drive+' MHz · '+N+' axial mode'+(N===1?'':'s')+
@@ -219,11 +223,15 @@
   }
   $('reset').onclick = () => {
     $('mass').value='mixed'; $('ions').value='2'; $('theta').value='0'; $('phi').value='0'; $('samples').value='300';
-    example.forEach((v,i)=>{ $('det-'+i).value=v; });
+    presetDrive=null;
     preset();chosenSpin();changed();
   };
   $('resonant').onclick=()=>{
     example.forEach((_,i)=>{ $('det-'+i).value=0; });
+    changed();
+  };
+  $('three-stages').onclick=()=>{
+    example.forEach((v,i)=>{ $('det-'+i).value=v; });
     changed();
   };
   $('parameters').onsubmit = event => {

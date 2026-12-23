@@ -11,28 +11,67 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from validate_record import validate
 
 
+def run(config):
+    return json.loads(subprocess.check_output(['node', 'tests/bridge.js'],
+                      input=json.dumps(config).encode(), cwd=ROOT))
+
+
 class RecordTests(unittest.TestCase):
     def test_record_and_negative_controls(self):
         schema = json.loads((ROOT / 'schema/run-record.json').read_text())
         config = dict(N=1, nc=3, omega=[.7], eta=[.2], drive=.3,
-                      stages=[dict(det=0, duration=.1)] * 3,
+                      stages=[dict(det=d, duration=.1) for d in (0, .7, -.7)],
                       spin=dict(theta=0, phi=0), modes=[dict(type='fock', n=2)], samples=4)
-        result = json.loads(subprocess.check_output(['node', 'tests/bridge.js'],
-                           input=json.dumps(config).encode(), cwd=ROOT))
+        result = run(config)
         record = dict(config=config, result=result, engineVersion='sha256:' + '0'*64,
                       resultSha256='0'*64)
         validate(record, schema)
+        spectra = result['spectra']
+        self.assertEqual(len(spectra), 3)
+        for sample in spectra:
+            self.assertEqual(len(sample['energy']), 2 * (config['nc'] + 1)**config['N'])
+            self.assertEqual(len(sample['energy']), len(sample['weight']))
+            self.assertAlmostEqual(sum(sample['weight']), 1)
+            self.assertEqual(len(sample['frequency']), len(sample['power']))
+            self.assertGreater(len(sample['power']), 0)
+        # Older records omit the entire comparison. Constant spin traces have
+        # no nonzero-frequency lines, but still have populated energy levels.
+        legacy = copy.deepcopy(record)
+        del legacy['result']['spectra']
+        validate(legacy, schema)
+        constant = copy.deepcopy(record)
+        constant['config']['drive'] = 0
+        constant['result'] = run(constant['config'])
+        validate(constant, schema)
+        for sample in constant['result']['spectra']:
+            self.assertEqual(sample['frequency'], [])
+            self.assertEqual(sample['power'], [])
         self.assertIsNone(result['flags']['sx']['diff'])
         self.assertEqual(result['flags']['sx']['reason'], 'not checked')
         for path, value in [(('config', 'N'), 4), (('result', 'sx'), ['bad']),
                             (('result', 'pure'), 1), (('resultSha256',), 'bad'),
-                            (('result', 'flags', 'sx', 'level'), 'blue')]:
+                            (('result', 'flags', 'sx', 'level'), 'blue'),
+                            (('result', 'spectra'), spectra[:2]),
+                            (('result', 'spectra'), spectra + spectra[:1]),
+                            (('result', 'spectra', 0, 'energy'), []),
+                            (('result', 'spectra', 0, 'energy', 0), 'bad'),
+                            (('result', 'spectra', 0, 'weight'), []),
+                            (('result', 'spectra', 0, 'weight', 0), -.01),
+                            (('result', 'spectra', 1, 'weight', 0), 1.01),
+                            (('result', 'spectra', 1, 'frequency', 0), 0),
+                            (('result', 'spectra', 2, 'power', 0), -.01),
+                            (('result', 'spectra', 2, 'extra'), 0)]:
             broken = copy.deepcopy(record)
             target = broken
             for key in path[:-1]:
                 target = target[key]
             target[path[-1]] = value
             with self.subTest(path=path), self.assertRaises(ValueError):
+                validate(broken, schema)
+        for key in ('energy', 'weight', 'frequency', 'power'):
+            broken = copy.deepcopy(record)
+            del broken['result']['spectra'][0][key]
+            with self.subTest(missing=key), self.assertRaises(ValueError):
                 validate(broken, schema)
         for key in record:
             broken = dict(record)

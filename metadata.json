@@ -22,5 +22,25 @@
     "1": 20,
     "2": 20,
     "3": 6
+  },
+  "default_ions": 2,
+  "detunings_MHz": [
+    0,
+    0.7,
+    -0.7
+  ],
+  "spectra": [
+    "energy_population",
+    "one_sided_spin_z_power"
+  ],
+  "mps_preview": {
+    "maximum_ions": 5,
+    "spin": "+z",
+    "motion": "vacuum",
+    "observable": "sz",
+    "maximum_drive_periods": 13,
+    "default_cutoff": 6,
+    "default_bond": 10,
+    "default_steps_per_period": 96
   }
 }

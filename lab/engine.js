@@ -82,10 +82,63 @@ function labCurve(a,o,e,times,n,step){
   }
   return out;
 }
-function labCalculate(c,onProgress,requested){
+function labSelect(rho,b,n){
+  const selected={re:labZeros(n*n),im:labZeros(n*n)};
+  for(let a=0;a<4;a++)for(let k=0;k<n*n;k++){selected.re[k]+=b[a]*rho[a].re[k];selected.im[k]+=b[a]*rho[a].im[k];}
+  return selected;
+}
+
+// Spectra of the same preparation held at one detuning indefinitely.
+// Energies and gaps use MHz. Spin z is real symmetric in this basis.
+function labSpectrum(e,rho,z){
+  const n=e.length, energy=Array.from(e);
+  const weight=energy.map((_,i)=>Math.min(1,Math.max(0,rho.re[i*n+i])));
+  const tolerance=1e-10, count=n*(n-1)/2;
+  const gap=labZeros(count), index=new Uint32Array(count);
+  let length=0;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+    const f=e[j]-e[i], k=i*n+j;
+    if(f<=tolerance || z[k]===0)continue; // exclude DC
+    gap[length]=f;
+    index[length++]=k;
+  }
+  const order=Uint32Array.from({length},(_,i)=>i);
+  order.sort((a,b)=>gap[a]-gap[b]);
+
+  // Equal gaps contribute to one complex Fourier amplitude. Counting both
+  // signs gives 2|A|² for a positive-frequency line in the real signal.
+  const lines=labZeros(length), strengths=labZeros(length);
+  let m=0,total=0;
+  for(let i=0;i<length;){
+    const f=gap[order[i]];
+    let re=0,im=0;
+    while(i<length && gap[order[i]]-f<=tolerance){
+      const k=index[order[i++]];
+      re+=rho.re[k]*z[k];
+      im+=rho.im[k]*z[k];
+    }
+    const p=2*(re*re+im*im);
+    if(p>0){lines[m]=f;strengths[m++]=p;total+=p;}
+  }
+
+  // Limit record size. Keep ties and never redistribute the omitted tail.
+  const ranked=strengths.slice(0,m).sort();
+  let lost=0,cut=0;
+  while(cut<m && lost+ranked[cut]<=1e-8*total)lost+=ranked[cut++];
+  const frequency=[],power=[];
+  for(let i=0;i<m;i++)if(strengths[i]>=ranked[cut]){
+    frequency.push(lines[i]);
+    power.push(strengths[i]);
+  }
+  return {energy,weight,frequency,power};
+}
+
+function labCalculate(c,onProgress,requested,withSpectra=false){
   const {n,d,ops,base,retained,pure,rho:initial}=labSetup(c);let rho=initial,start=0,previous=null;
   const t=labTimes(c),r={t,stage:[],sx:[],sy:[],sz:[],occupation:Array.from({length:c.N},()=>[]),spinEntropy:[],pure,distance:{x:[],y:[],z:[]},backflow:{x:0,y:0,z:0},retained:{value:retained,level:retained<.95?'red':retained<.99?'amber':'green'},norm:[],stageEnergy:[]};
   const b=[1,Math.sin(c.spin.theta)*Math.cos(c.spin.phi),Math.sin(c.spin.theta)*Math.sin(c.spin.phi),Math.cos(c.spin.theta)];let cursor=0;
+  if(withSpectra)r.spectra=[];
+  let preparation;
   for(let s=0;s<3;s++){
     const h=base.slice();for(let i=0;i<n;i++)h[i*n+i]+=(i<d?1:-1)*c.stages[s].det/2;
     const {values:e,vectors:v}=eigen(h,n);
@@ -102,8 +155,20 @@ function labCalculate(c,onProgress,requested){
       const re=labZeros(n*n),im=labZeros(n*n);rho.forEach((a,k)=>{const p=labPhase(a,e,t[requested]-start,n);for(let i=0;i<n*n;i++){re[i]+=b[k]*p.re[i];im[i]+=b[k]*p.im[i];}});const vt=labTranspose(v,n);return {re:labTransform(re,vt,n),im:labTransform(im,vt,n),n,d};
     }
     if(requested===undefined){
-      const selected={re:labZeros(n*n),im:labZeros(n*n)};
-      for(let a=0;a<4;a++)for(let k=0;k<n*n;k++){selected.re[k]+=b[a]*rho[a].re[k];selected.im[k]+=b[a]*rho[a].im[k];}
+      const selected=labSelect(rho,b,n);
+      if(withSpectra){
+        const same=c.stages.findIndex(stage=>stage.det===c.stages[s].det);
+        if(same<s)r.spectra.push(r.spectra[same]);
+        else{
+          // Reuse the stage eigensystem, but reset to ρ(0) for this comparison.
+          let state=selected;
+          if(s>0){
+            if(!preparation)preparation=labSelect(initial,b,n);
+            state={re:labTransform(preparation.re,v,n),im:labTransform(preparation.im,v,n)};
+          }
+          r.spectra.push(labSpectrum(e,state,ob[3].re));
+        }
+      }
       const times=indices.map(i=>t[i]-start),step=t.at(-1)/(c.samples-1);
       const actual=ob.map(o=>labCurve(selected,o,e,times,n,step));
       const channels=[1,2,3].map(k=>[1,2,3].map(o=>labCurve(rho[k],ob[o],e,times,n,step)));
@@ -119,7 +184,7 @@ function labCalculate(c,onProgress,requested){
   for(const k of ['x','y','z'])for(let i=1;i<t.length;i++)r.backflow[k]+=Math.max(0,r.distance[k][i]-r.distance[k][i-1]);return r;
 }
 function run(config,onProgress){
-  const c=labConfig(config),r=labCalculate(c,onProgress&&(x=>onProgress(x/2))),lower=c.nc-(c.N===3?1:2);
+  const c=labConfig(config),r=labCalculate(c,onProgress&&(x=>onProgress(x/2)),undefined,true),lower=c.nc-(c.N===3?1:2);
   const comparable=c.nc>=3&&!c.modes.some(m=>m.type==='fock'&&m.n>lower),low=comparable?labCalculate({...c,nc:lower},onProgress&&(x=>onProgress(.5+x/2))):null;
   r.flags={};const curves=x=>({...Object.fromEntries(['sx','sy','sz','spinEntropy'].map(k=>[k,x[k]])),...Object.fromEntries(['x','y','z'].map(k=>['distance.'+k,x.distance[k]])),...Object.fromEntries(x.occupation.map((a,j)=>['occupation.'+j,a]))}),other=low&&curves(low);
   for(const [key,a] of Object.entries(curves(r))){const diff=low?Math.max(...a.map((x,i)=>Math.abs(x-other[key][i])/(key.startsWith('occupation.')?Math.max(1,Math.abs(x)):1))):null;r.flags[key]=low?{diff,level:diff<.01?'green':diff<.05?'amber':'red'}:{diff:null,level:'red',reason:'not checked'};}

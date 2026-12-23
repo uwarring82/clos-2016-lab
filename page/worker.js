@@ -3,7 +3,10 @@ let activeConfig = null;
 self.onmessage = async function (event) {
   const {type, config, sampleIndex} = event.data;
   try {
-    if (type === 'run') {
+    if (type === 'mps') {
+      const result = runMPS(config, fraction => self.postMessage({type:'progress', fraction}));
+      self.postMessage({type:'mps-result', result});
+    } else if (type === 'run') {
       activeConfig = config;
       const result = await run(config, fraction => self.postMessage({type:'progress', fraction}));
       self.postMessage({type:'result', result});

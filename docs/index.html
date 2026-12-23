@@ -4,59 +4,690 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; child-src blob:; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Spin–phonon numerical lab</title>
-<style>:root{font-family:system-ui,sans-serif;color:#142d3b;background:#f4f6f7;font-size:16px;line-height:1.5}*{box-sizing:border-box}body{margin:0}main{max-width:1280px;margin:auto;padding:28px}h1{font-size:2.3rem;line-height:1.15;margin:.3em 0}h2{font-size:1.45rem}h3{font-size:1rem;margin:0 0 8px}p{margin:.65em 0}a{color:#175b85;overflow-wrap:anywhere}.eyebrow{letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}fieldset{border:1px solid #b6c4cc;border-radius:8px;margin:18px 0;padding:16px;background:white;min-width:0}legend{font-weight:650;padding:0 6px}.controls,.stages,.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:start}label{display:flex;flex-direction:column;gap:4px;max-width:100%}input,select,button{font:inherit;min-height:44px;border:1px solid #879ba6;border-radius:5px;padding:8px;max-width:100%}input{width:160px}button{background:#163e55;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #c85c00;outline-offset:3px}.stage,.mode{flex:1;min-width:180px;padding:10px;border:1px solid #d5dfe5;border-radius:5px}.stage label,.mode label{margin-bottom:8px}.stage input,.mode input{width:100%}progress{width:180px;max-width:100%;align-self:center}.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.columns>section{min-width:0}.plot-card{height:365px;background:white;border:1px solid #bacbd4;border-radius:8px;padding:12px;margin:14px 0;overflow:auto}.plot{height:210px;width:100%}.plot svg{width:100%;height:100%;display:block}.flags{display:flex;flex-wrap:wrap;gap:5px;font-size:.78rem}.flag{padding:2px 6px;border:1px solid;border-radius:4px;overflow-wrap:anywhere}.green{background:#e2f4e8;color:#17582b}.amber{background:#fff0c6;color:#704900}.red,.warning{background:#ffe0e0;color:#8a1515;border:2px solid #a72525}.warning{padding:12px}.extra{padding:8px 0}.extra button{margin-top:10px}.extra select{width:100%}footer{margin-top:28px;border-top:1px solid #bacbd4;padding-top:16px;font-size:.85rem}#status{font-weight:650}#retained span{display:inline-block}#preset-details,#run-state{overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:700px){main{padding:16px}.columns{grid-template-columns:minmax(0,1fr);gap:10px}h1{font-size:1.9rem}.plot-card{height:365px}.stage,.mode{min-width:100%}.controls>label{flex:1;min-width:110px}.controls input{width:100%}}
+<title>Spin–phonon dynamics · Clos 2016 lab</title>
+<style>:root {
+  --ink:#142e36; --muted:#49616a; --teal:#08665f; --line:#cbd6d3; --paper:#f6f7f3;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  color:var(--ink); background:var(--paper); font:16px/1.5 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; accent-color:var(--teal);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body,figure{margin:0}
+main,nav{width:min(1160px,93%);margin:auto}
+nav,.row,.links,.brand,.trap-head,.actions,.controls,.trap-head label,.spectrum-options label{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap
+}
+nav,.row,.trap-head{justify-content:space-between}
+nav{padding:18px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.links{gap:clamp(12px,2.4vw,36px)}
+.brand{font-size:1.04rem;gap:8px;font-weight:700;color:var(--ink)}
+.brand span{color:var(--muted);font-weight:400}
+nav a,.link{text-decoration:none}
+a,.link{color:var(--teal);text-underline-offset:.2em;font-weight:550;overflow-wrap:anywhere}
+nav a:hover,.link:hover{text-decoration:underline}
+a:hover,.link:hover{color:#9e451c}
+a,summary,button,input,select{touch-action:manipulation}
+:focus-visible{outline:3px solid #ca541c;outline-offset:3px}
+:target{scroll-margin-top:16px}
+li:target{background:#ffefd2}
+.skip,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip:focus{top:8px;left:8px;background:white;padding:10px;width:auto;height:auto;clip-path:none;z-index:2}
+header{padding:clamp(22px,3vw,44px) 0 25px}
+h1,h2,h3,h4,p{margin:0}
+h1,.chapter>.row:first-child h2,.fold>summary,footer h2{
+  font:normal clamp(2.4rem,5vw,4.35rem)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.043em
+}
+h2,h3{font-size:1.18rem;line-height:1.3;letter-spacing:-.018em;font-weight:650}
+h4{font-size:1rem}
+header p,.lead{font-size:clamp(1rem,1.6vw,1.14rem);color:var(--muted);margin-top:10px;max-width:90ch}
+sup a{padding:3px 4px;line-height:1}
+.workbench{display:grid;grid-template-columns:minmax(0,1.37fr) minmax(390px,1fr);gap:20px;align-items:start}
+.instrument,.panel,.plot-card,.equation{border:1px solid var(--line);border-radius:16px;background:white}
+.instrument{overflow:hidden}
+.trap{color:#f4fffc;background:radial-gradient(ellipse at 38% 55%,#164959,#0b2a36 78%);padding:17px 23px 15px}
+.trap h2,.trap h3{font-size:1.05rem}
+.trap-head label{font-size:.875rem;gap:8px;color:#ceece8}
+.trap-head select{background:#143c47;color:white;border:1px solid #7fa8aa;padding:5px 9px;min-height:38px;font-size:.88rem}
+.trap :focus-visible{outline-color:#ffbe72}
+.trap svg{display:block;width:100%;height:auto;max-height:174px}
+.trap p{font-size:.9rem;color:#cce9e7;text-align:center;margin-top:3px}
+.panel,.plot-card,.trace{padding:clamp(16px,2vw,26px)}
+.panel .row a,.panel .link,.trace a,.lower,.helpers,.export,.extra,.row>a{font-size:.91rem}
+.panel p,.trace p,.plot-card p,.helpers,.extra p,.export p{font-size:.92rem;color:var(--muted);margin:7px 0 0}
+fieldset{padding:0;border:0;margin:20px 0}
+legend{font-size:1.02rem;font-weight:650;padding:0}
+.ion-select,.controls,.stages,.actions{margin-top:15px}
+.ion-select{justify-content:flex-start}
+.ion-select a{margin-left:auto}
+.ion-select select{width:74px}
+label{display:block;font-size:.91rem;font-weight:550}
+input,select,button{font:inherit;font-weight:450;font-size:1rem;min-height:44px;background:white;color:var(--ink);border:1px solid #92a5a6;border-radius:7px;padding:8px 11px;max-width:100%}
+input{width:100%}
+input:hover,select:hover{border-color:var(--teal)}
+button,select,summary,input[type=range]{cursor:pointer}
+button{color:white;background:var(--teal);border-color:transparent;font-weight:600}
+button:enabled:hover{background:#064a47}
+button.secondary,button[id$=stop]{color:var(--ink);background:white;border-color:#96abad}
+button.secondary:enabled:hover,button[id$=stop]:enabled:hover{background:#eef6f4}
+button:disabled,select:disabled{opacity:.57;cursor:default}
+button.link,button.link:enabled:hover{background:none;border:none;padding:0;min-height:30px;font-weight:550;text-decoration:underline}
+.controls{align-items:flex-end;gap:10px}
+.controls>label{flex:1;min-width:85px}
+.controls input,.controls select,.stage input,.mode select,.mode input,.extra select{display:block;margin-top:4px;width:100%}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stage{border-top:3px solid var(--stage);padding-top:7px}
+.stage h3{font-size:.94rem;color:var(--stage)}
+.stage label,.mode label{margin-top:7px;font-size:.85rem}
+.helpers{margin-top:5px;gap:6px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+details{border-block-start:1px solid var(--line);margin-top:15px}
+summary{font-size:.96rem;font-weight:580;color:var(--teal);padding:13px 0}
+summary:hover{text-decoration:underline;text-underline-offset:.2em}
+details[open]>*:last-child{margin-bottom:14px}
+form details{border-block-end:1px solid var(--line)}
+.actions button:first-child{flex:1}
+.actions button{padding:11px 20px}
+progress{width:100%;height:6px;display:block;margin-top:12px;border:0;background:#e7eeed}
+progress::-webkit-progress-bar{background:#e7eeed}progress::-webkit-progress-value{background:var(--teal)}
+.panel p[role=status]{color:var(--ink)}
+.lower{border-top:1px solid var(--line);margin-top:15px;padding-top:12px;gap:12px;justify-content:space-between}
+.signal{margin-top:12px}
+.signal:empty,.signal:has(>p){height:205px;display:grid;place-items:center;background:var(--paper)}
+.signal svg,.plot svg,.density svg{display:block;width:100%;overflow:visible}
+.signal svg text,.plot svg text,.density svg text{font:12px var(--mono);fill:#38515a}
+.signal svg{cursor:crosshair}
+input[type=range]{display:block;padding:0;min-height:30px;margin:0;border:none}
+output{display:block;text-align:center;font:.91rem/1.5 var(--mono);color:var(--teal)}
+#trace-check{font-size:.86rem;text-align:center}
+.trace .check-help{font-size:.85rem;display:block;text-align:center;margin-top:3px}
+.chapter,footer{margin-top:40px;padding-top:28px;border-top:1px solid var(--line)}
+.chapter>.row:first-child h2,.fold>summary,footer h2{font-size:clamp(1.8rem,3.2vw,2.6rem);letter-spacing:-.03em}
+.chapter .lead{max-width:83ch}
+.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:18px}
+#spectral-status,#window,#run-state,#retained{color:var(--muted);margin-top:10px;font-size:.94rem}
+.spectrum-options{margin:18px 0 14px}
+.spectrum-options label{gap:8px}
+.spectrum-options select{font-size:.9rem}
+.density{margin-top:17px}
+.density .row{font-size:.89rem;gap:5px}
+.density strong{color:var(--stage)}
+.density span{font-family:var(--mono);font-size:.84rem}
+.density svg{margin-top:6px}
+.density rect:hover{fill:#101e24}
+table{width:100%;border-collapse:collapse;font-size:.9rem;text-align:right}
+caption{text-align:left;margin:16px 0 8px;font-weight:650}
+th,td{padding:7px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+.fold{padding:0;border-bottom:1px solid var(--line)}
+.fold>summary{padding:21px 0}
+.fold>summary::marker{font-size:.65em}
+.fold .columns>section>h2{font-size:1.4rem;margin-bottom:16px}
+.plot-card{padding:18px;margin:14px 0}
+.plot{height:210px;width:100%;margin:12px 0}
+.flags{display:flex;flex-direction:column;align-items:flex-start;gap:5px;font-size:.84rem}
+.flag{padding:4px 8px;border-radius:3px;overflow-wrap:anywhere}
+.green{background:#e3f4ea;color:#17582b}
+.amber,.panel p.changed{background:#fff0c6;color:#704900}
+.red,.warning{background:#ffe0e0;color:#8a1515}
+.warning,.changed{padding:9px}
+.extra button{margin-top:12px}
+.export{justify-content:flex-start;margin-top:16px}
+.export p{margin:0}
+#mps .workbench{margin-top:22px}
+.equation{margin:20px 0 26px;padding:24px;display:grid;grid-template-columns:auto 1fr auto 1fr auto 1.25fr;gap:20px}
+.equation i,.equation b,.math{display:block;font:normal clamp(1.12rem,2vw,1.5rem)/1.55 Georgia,serif;color:#095a57}
+.equation sup,.equation sub{line-height:0}
+.equation i{border-bottom:2px solid #74aea9;padding-bottom:8px;margin-bottom:9px}
+.equation strong,.equation span{display:block}
+.equation span,#model .columns p:not(.math),#spectral-model>p{font-size:.96rem;color:var(--muted);margin-top:5px}
+.math{margin:10px 0}
+#model details,#spectral-model{margin-top:24px}
+#spectral-model>a{display:inline-block;margin-top:14px}
+footer{padding-bottom:50px;color:var(--muted);font-size:.92rem}
+footer ol{columns:2;column-gap:44px;padding-left:22px}
+footer li{padding:4px 0 9px 5px;break-inside:avoid}
+li::marker{font-family:var(--mono);color:var(--teal)}
+@media(max-width:950px){
+  .workbench{grid-template-columns:minmax(0,1fr) minmax(345px,1fr);gap:12px}
+  .trap,.trace,.panel{padding:15px}
+  .trap-head,.ion-select,.row,.stages{gap:8px}
+  .trap-head select{max-width:165px}
+  .equation{gap:12px;padding:16px}
+  .stage input{padding:7px 5px}
+}
+@media(max-width:780px){
+  .workbench{grid-template-columns:minmax(0,1fr);gap:0}
+  .workbench .instrument{display:contents}
+  .workbench .trap{order:0;border-radius:14px 14px 0 0}
+  .workbench .panel{order:1;border-radius:0 0 14px 14px}
+  .workbench .trace{order:2;border:1px solid var(--line);border-radius:14px;margin-top:14px;background:white}
+  .equation{grid-template-columns:auto 1fr}
+  footer ol{columns:1}
+  .lower{justify-content:flex-start;gap:22px}
+}
+@media(max-width:700px){
+  main,nav{width:calc(100% - 28px)}
+  nav{padding:13px 0;gap:10px}
+  nav .links{width:100%;justify-content:space-between;font-size:.88rem;gap:5px}
+  header{padding:22px 0 20px}
+  h1{font-size:clamp(1.85rem,8.35vw,2.55rem)}
+  .columns{grid-template-columns:minmax(0,1fr);gap:14px}
+  .trap-head h2,.trap-head h3{font-size:1rem}
+  .trap p,.panel p,.trace p{font-size:.89rem}
+  .spectrum-options .links{gap:10px}
+  .spectrum-options select{max-width:100%}
+  .actions,.controls{gap:8px}
+  .lower{gap:12px}
+  .chapter,footer{margin-top:26px}
+  .stage label,.helpers,.helpers .link{font-size:.8rem}
+  fieldset{margin:15px 0}
+  input,select{padding:7px}
+  th,td{padding:5px 2px;font-size:.79rem}
+  .ion-select select{width:58px}
+  .equation{padding:12px}
+  .trap-head select{max-width:155px}
+}
+@media(max-width:370px){
+  .stage label{font-size:.74rem}
+  .trap-head{gap:6px}
+  .trap-head label{gap:5px;font-size:.8rem}
+  .trap-head select{max-width:155px}
+  .ion-select a{margin-left:0}
+  .panel,.trap,.trace,.plot-card{padding:12px}
+  .controls>label{min-width:74px}
+}
 </style>
 </head>
 <body>
-<main>
-<header><p class="eyebrow">Small open numerical lab</p><h1>Spin–phonon dynamics</h1>
-<p>Clos et al., <cite>Phys. Rev. Lett. 117, 170401 (2016)</cite> · <a href="https://doi.org/10.1103/PhysRevLett.117.170401" rel="noreferrer">DOI: 10.1103/PhysRevLett.117.170401</a></p>
-<p>exploratory, not reviewed by a person</p><p id="build-warning" class="warning" hidden>Development preview: the engine is a stub with made-up numbers. Do not interpret these curves.</p></header>
-<section aria-labelledby="computed-title"><h2 id="computed-title">What is computed</h2>
-<p>H = sum_j w_j n_j + (wz/2) sz + (Om/2) (s+ D + s- D^dagger), D = product_j exp(i eta_j (a_j + a_j^dagger)).</p>
-<p>Frequencies are in MHz; times are in microseconds. Evolution uses U = exp(-2*pi*i*H*t). Each mode is truncated at nc, with states 0 through nc inclusive. Parameters come from explorer/preset1.json, preset2.json and preset3.json; controls select the cutoff, stages and initial states.</p>
-<p>This is a new calculation; it uses neither the paper's data nor the paper's code.</p>
-<p>The preset parameters are central values published in the paper (Supplemental Material, Table SIII); the ion chain is approximated with equal masses and the spin on an end ion.</p>
-<p>For three ions nc is at most 6 here, while the paper used nc = 9 to 20, so three-ion results here are less accurate than in the paper.</p>
-<p>AI-authored with OpenAI Codex and Claude.</p></section>
-<form id="parameters">
-<fieldset><legend>Parameters</legend><div class="controls">
-<label>Ions <select id="ions"><option>1</option><option>2</option><option>3</option></select></label>
-<label>Cutoff nc <input id="cutoff" type="number" min="16" max="20" step="1" value="16" required></label>
-<label>Samples <input id="samples" type="number" min="4" max="2000" step="1" value="300" required></label>
-</div><p id="preset-details"></p></fieldset>
-<fieldset><legend>Three consecutive stages</legend><div id="stages" class="stages"></div><p>Detuning in MHz; duration in µs. At load and when the number of ions changes, the three durations are set to add up to 13 tau_S, tau_S = 1/drive (17.8, 13.7 or 10.2 µs). They remain editable. Stage boundaries are marked on every plot.</p></fieldset>
-<fieldset><legend>Initial spin</legend><p>The paper calls the prepared state |↓⟩ (the F = 3 hyperfine state) and also a “pure excited state”; in the convention of this page it is sz = +1, UP.</p><p>Convention: θ = 0 is UP (+z); θ = π is DOWN (−z). φ is the azimuth. Angles are in radians.</p><div class="controls">
-<label>θ <input id="theta" type="number" min="0" max="3.141592653589793" step="any" value="0" required></label>
-<label>φ <input id="phi" type="number" step="any" value="0" required></label></div><p id="spin-state"></p></fieldset>
-<fieldset><legend>Initial state of each mode</legend><div id="modes" class="controls"></div></fieldset>
-<div class="actions"><button id="run" type="submit">Run</button><span>Three ions take about a minute.</span><button id="stop" type="button" disabled>Stop</button><progress id="progress" max="1" value="0" aria-label="Run progress"></progress></div>
-</form>
-<p id="status" role="status" aria-live="polite">Ready. Choose parameters, then Run.</p>
-<section aria-label="Run quality"><p id="retained">Retained population: awaiting a run.</p><p>Trust flags show how much a curve moves when the cutoff goes from nc-2 (three ions: nc-1) to nc: green &lt; 0.01, amber &lt; 0.05, red otherwise. Occupation differences are relative to max(1, occupation). A flag does not say the curve is right. Below nc = 3: red, not checked.</p><p id="window">Common time window: awaiting a run.</p><p id="run-state"></p></section>
-<div class="columns">
-<section aria-labelledby="closed-title"><h2 id="closed-title">closed system</h2>
-<article class="plot-card"><h3>Spin components</h3><div id="spin-plot" class="plot"></div><div id="spin-flags" class="flags"></div></article>
-<article class="plot-card"><h3>Mode occupations</h3><div id="occupation-plot" class="plot"></div><div id="occupation-flags" class="flags"></div></article>
-<article class="plot-card"><h3 id="entropy-title">Spin entropy (bits)</h3><div id="entropy-plot" class="plot"></div><div id="entropy-flags" class="flags"></div></article>
-<div class="extra"><label>Time for logarithmic negativity <select id="neg-time" disabled><option>Run first</option></select></label><button id="negativity" type="button" disabled>Calculate negativity</button><p id="neg-value" role="status">Spin | all modes; calculated only on request.</p></div>
+<a class="skip" href="#parameters">Skip to experiment controls</a>
+<nav aria-label="Lab">
+  <a class="brand" href="#experiment"><svg width="48" height="24" viewBox="0 0 48 24" aria-hidden="true"><path d="M1 12H47" stroke="currentColor"/><circle cx="9" cy="12" r="8" fill="none" stroke="currentColor"/><circle cx="9" cy="12" r="4" fill="currentColor"/><circle cx="26" cy="12" r="4" fill="currentColor"/><circle cx="41" cy="12" r="4" fill="currentColor"/></svg> Clos 2016 <span>/ Lab</span></a>
+  <div class="links"><a href="#spectra">Spectra</a><a href="#mps">Longer chains</a><a href="#model">Model</a><a href="#notes">Notes</a></div>
+</nav>
+<main id="experiment">
+<header>
+  <h1>Spin–phonon dynamics</h1>
+  <p>A laser flips the spin of one trapped ion. How does the motion of the chain change the spin’s oscillations?<sup><a href="#n1" aria-label="Source, note 1">1</a></sup></p>
+  <p id="build-warning" class="warning" hidden>Development preview. The engine is a stub with made-up numbers. Do not interpret these curves.</p>
+  <noscript>Enable JavaScript to calculate the curves locally. The model and notes are available below.</noscript>
+</header>
+<div class="workbench">
+  <section class="instrument" aria-label="Ion chain and spin trace">
+    <div class="trap">
+      <div class="trap-head"><h2>Ion chain</h2><label>Show mode <select id="axial" aria-label="Show axial mode in the diagram"></select></label></div>
+      <div id="chain"></div>
+      <p id="motion"></p>
+    </div>
+    <div class="trace">
+      <div class="row"><h2>Spin along <i>z</i></h2><a href="#model">How it works ↓</a></div>
+      <p>+1 means spin up, −1 means spin down. Dashed lines mark stage changes. Tap the curve or move the slider to read a value.</p>
+      <div id="trace" class="signal"><p>Run the simulation to see the spin trace.</p></div>
+      <div id="probe" hidden><label class="sr" for="sample">Inspect spin at a sampled time</label><input id="sample" type="range" min="0" max="1" value="0"><output id="readout" for="sample"></output></div>
+      <p id="trace-check"></p><a class="check-help" href="#n3">What does the cutoff check tell me?</a>
+    </div>
+  </section>
+  <form id="parameters" class="panel" aria-label="Dense simulation">
+    <div class="row"><h2>Set up a run</h2><button class="link" id="reset" type="button">Reset example</button></div>
+    <div class="row ion-select"><label for="ions">Ions in the chain</label><select id="ions"><option>1</option><option selected>2</option><option>3</option></select><a href="#mps">Try 4 or 5 →</a></div>
+    <p id="preset-details"></p>
+    <fieldset><legend>Three consecutive stages</legend>
+      <p>Detuning Δ sets how far the drive is from resonance. Try changing just stage 2, then run again.<sup><a href="#n2" aria-label="Detunings, note 2">2</a></sup></p>
+      <div id="stages" class="stages"></div>
+      <div class="row helpers"><button type="button" class="link" id="resonant">Set all Δ to zero</button><span id="duration"></span></div>
+    </fieldset>
+    <details id="settings">
+      <summary>Initial state &amp; numerical settings</summary>
+      <fieldset><legend>Initial spin</legend><p>θ = 0 is UP (+z). θ = π is DOWN (−z). The azimuth φ sets the direction in the x–y plane.</p><div class="controls">
+        <label>Polar θ (rad)<input id="theta" type="number" min="0" max="3.141592653589793" step="any" value="0" required></label>
+        <label>Azimuth φ (rad)<input id="phi" type="number" step="any" value="0" required></label>
+      </div><p id="spin-state"></p></fieldset>
+      <fieldset><legend>Axial motion</legend><p>Thermal gives a mixture of phonon numbers. Fock fixes one number. Coherent sets an amplitude and phase.</p><div id="modes"></div></fieldset>
+      <fieldset><legend>Resolution</legend><p>The cutoff sets the highest phonon number in each mode. More time samples reveal faster motion.<sup><a href="#n3" aria-label="Numerical checks, note 3">3</a></sup></p>
+        <div class="controls"><label>Cutoff n<sub>c</sub><input id="cutoff" type="number" min="10" max="20" step="1" value="10" required></label>
+        <label>Time samples<input id="samples" type="number" min="4" max="2000" step="1" value="300" required></label></div>
+      </fieldset>
+    </details>
+    <div class="actions"><button id="run" type="submit">Run simulation</button><button id="stop" type="button" disabled>Stop</button></div>
+    <progress id="progress" max="1" value="0" aria-label="Simulation progress"></progress>
+    <p id="status" role="status">Ready to run locally.</p>
+    <p id="pending" class="changed" hidden>Settings changed. Run again to update the plots and export.</p>
+    <div class="links lower"><a href="#spectra">Compare spectra ↓</a><a href="#more">More observables ↓</a></div>
+  </form>
+</div>
+
+<section id="spectra" class="chapter" aria-labelledby="spectral-title">
+  <div class="row"><h2 id="spectral-title">Spectra at three detunings</h2><a href="#parameters">Edit detunings ↑</a></div>
+  <p class="lead">What would happen if you held the drive at one detuning? Each spectrum starts with the same initial state. The time trace above carries the state from one stage to the next.</p>
+  <p id="spectral-status" role="status">Run the experiment to see both spectral densities.</p>
+  <div id="spectral-results" hidden>
+    <div class="row spectrum-options">
+      <div class="links"><label>Range <select id="extent"><option value="main">Main peaks (≥99.9% of weight)</option><option value="all">Full spectrum</option></select></label>
+      <label>Bins <select id="bins"><option>40</option><option selected>80</option><option>160</option></select></label></div>
+      <a href="#spectral-model">How to read the spectra ↓</a>
+    </div>
+    <div class="columns">
+      <section class="panel"><h3>Populated energy levels</h3><p>Which energies does the prepared state occupy? Bar area gives probability.</p>
+        <div id="energies"></div>
+      </section>
+      <section class="panel"><h3>Spin-z oscillations</h3><p>Which frequencies carry the spin motion? Bar area gives oscillation power, excluding the constant part.</p>
+        <div id="gaps"></div>
+      </section>
+    </div>
+    <details id="peak-list"><summary>Strongest individual lines and their weights</summary><div id="peak-table"></div></details>
+  </div>
 </section>
-<section aria-labelledby="open-title"><h2 id="open-title">spin as open system</h2>
-<article class="plot-card"><h3>Trace distance: +x / −x</h3><div id="distance-x-plot" class="plot"></div><div id="distance-x-flags" class="flags"></div><p id="backflow-x"></p></article>
-<article class="plot-card"><h3>Trace distance: +y / −y</h3><div id="distance-y-plot" class="plot"></div><div id="distance-y-flags" class="flags"></div><p id="backflow-y"></p></article>
-<article class="plot-card"><h3>Trace distance: +z / −z</h3><div id="distance-z-plot" class="plot"></div><div id="distance-z-flags" class="flags"></div><p id="backflow-z"></p></article>
-<div class="extra"><p id="bound">Sampled summed increases: awaiting a run.</p><p>The largest of these three pairwise sums is a lower bound of the BLP backflow measure over the displayed time window. It depends on sampling and is not the full measure.</p></div>
-</section></div>
-<section aria-label="Run record"><button id="download" type="button" disabled>Download run record (JSON)</button><p id="record-status" role="status">Includes configuration, result, engine version and SHA-256 of the JSON result. The file is saved only when requested.</p></section>
-<footer><p>GitHub, which hosts this page, logs visitor IP addresses; the page itself sends and stores nothing</p><p>Code: MIT / text and figures: CC BY 4.0.</p></footer>
+<details id="more" class="chapter fold">
+  <summary>More observables &amp; numerical checks</summary>
+  <p id="window">Common time window available after a run.</p><p id="run-state"></p>
+  <div class="row"><p id="retained"></p><a href="#n3">Interpreting the cutoff checks ↓</a></div>
+  <div class="columns">
+  <section aria-labelledby="closed-title"><h2 id="closed-title">Spin and motion</h2>
+  <article class="plot-card"><h3>Spin components</h3><p>Projections of the spin along the three axes.</p><div id="spin-plot" class="plot"></div><div id="spin-flags" class="flags"></div></article>
+  <article class="plot-card"><h3>Mode occupations</h3><p>Mean number of phonons in each axial mode.</p><div id="occupation-plot" class="plot"></div><div id="occupation-flags" class="flags"></div></article>
+  <article class="plot-card"><h3 id="entropy-title">Spin entropy (bits)</h3><p>Zero for a pure spin, one for a maximally mixed spin.</p><div id="entropy-plot" class="plot"></div><div id="entropy-flags" class="flags"></div></article>
+  <div class="extra"><label>Time for logarithmic negativity <select id="neg-time" disabled><option>Run first</option></select></label><button id="negativity" type="button" disabled>Calculate negativity</button><p id="neg-value" role="status">Spin versus all modes, calculated on request.</p></div>
+  </section>
+  <section aria-labelledby="open-title"><h2 id="open-title">Spin as an open system</h2>
+  <article class="plot-card"><h3>Trace distance · +x / −x</h3><p>One means perfectly distinguishable, zero identical.</p><div id="distance-x-plot" class="plot"></div><div id="distance-x-flags" class="flags"></div><p id="backflow-x"></p></article>
+  <article class="plot-card"><h3>Trace distance · +y / −y</h3><p>Both spins start with the same motional state.</p><div id="distance-y-plot" class="plot"></div><div id="distance-y-flags" class="flags"></div><p id="backflow-y"></p></article>
+  <article class="plot-card"><h3>Trace distance · +z / −z</h3><p>An increase signals a recovery of distinguishability.</p><div id="distance-z-plot" class="plot"></div><div id="distance-z-flags" class="flags"></div><p id="backflow-z"></p></article>
+  <div class="extra"><p id="bound">Sampled increases available after a run.</p><a href="#n4">What this bound means ↓</a></div>
+  </section></div>
+</details>
+<div class="row export"><button id="download" type="button" class="secondary" disabled>Download run record (JSON)</button><p id="record-status" role="status">Includes settings, time series, spectral lines, engine version and result SHA-256.</p></div>
+
+<section id="mps" class="chapter" aria-labelledby="long-title">
+  <div class="row"><h2 id="long-title">Longer ion chains</h2><a href="#n5">MPS method &amp; benchmarks ↓</a></div>
+  <p class="lead">Try four or five axial modes with a matrix product state (MPS). This short simulation starts with spin up and all modes in their ground states. It calculates only the spin along <i>z</i>.<sup><a href="#n5" aria-label="MPS limitations, note 5">5</a></sup></p>
+  <div class="workbench">
+    <div class="instrument"><div class="trap">
+      <div class="trap-head"><h3>Axial motion</h3><label>Mode <select id="mps-axial" aria-label="Show axial mode in the MPS diagram"></select></label></div>
+      <div id="mps-chain"></div><p id="mps-motion"></p></div>
+      <div class="trace"><h3>Spin along <i>z</i> · MPS preview</h3><div id="mps-trace" class="signal"><p>Run the preview to see the spin trace.</p></div>
+        <div id="mps-probe" hidden><label for="mps-sample" class="sr">Inspect spin in the MPS preview</label><input id="mps-sample" type="range" min="0" max="1" value="0"><output id="mps-readout" for="mps-sample"></output></div>
+        <p id="mps-diagnostics"></p><p id="mps-diff"></p>
+      </div>
+    </div>
+    <form class="panel" id="mps-form" aria-label="Matrix product state simulation">
+      <div class="row"><h3>Ground-state example</h3><button class="link" type="button" id="copy">Copy Δ from above</button></div>
+      <div class="controls"><label>Ions <select id="mps-n"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option></select></label>
+      <label>Total drive periods <input id="periods" type="number" value="3" min="0.1" max="13" step="any" required></label></div>
+      <p id="mps-setup"></p>
+      <fieldset><legend>Three equal stages · detuning Δ (MHz)</legend><div class="controls" id="mps-detunings"></div></fieldset>
+      <details><summary>Accuracy &amp; compression</summary>
+        <p>Raise one setting at a time. Repeat the run to compare the two spin traces at shared times.</p>
+        <div class="controls"><label>Cutoff <input id="mps-nc" type="number" min="3" max="10" step="1" value="6" required></label>
+        <label>Bond cap <input id="bond" type="number" min="2" max="16" step="1" value="10" required></label>
+        <label>Steps / period <input id="steps" type="number" min="16" max="128" step="1" value="96" required></label></div>
+      </details>
+      <div class="actions"><button id="mps-run" type="submit">Run MPS</button><button id="mps-stop" type="button" disabled>Stop</button></div>
+      <progress id="mps-progress" value="0" max="1" aria-label="MPS progress"></progress>
+      <p id="mps-status" role="status">Ready to run locally.</p>
+      <button id="mps-save" class="link" type="button" disabled>Download MPS record (JSON)</button>
+    </form>
+  </div>
+</section>
+<section id="model" class="chapter" aria-labelledby="computed-title">
+  <div class="row"><h2 id="computed-title">What is computed</h2><a href="#experiment">Back to the experiment ↑</a></div>
+  <p class="lead">One spin interacts with the chain’s axial vibrations. Each vibration pattern is a mode. A phonon is one quantum of that motion. The Hamiltonian gives the energy in three parts. Divide by Planck’s constant <i>h</i> to work in MHz.</p>
+  <div class="equation" aria-label="Hamiltonian divided by Planck’s constant">
+    <b>H/h =</b>
+    <div><i>∑ⱼ νⱼ n̂ⱼ</i><strong>Motion</strong><span>Each phonon in mode j adds its frequency νⱼ.</span></div>
+    <b>+</b><div><i>(Δ/2) σ<sub>z</sub></i><strong>Spin bias</strong><span>The signed detuning Δ splits the two spin levels. The spin operator σ<sub>z</sub> has eigenvalues +1 and −1.</span></div>
+    <b>+</b><div><i>(Ω/2)(σ<sub>+</sub>D + σ<sub>−</sub>D<sup>†</sup>)</i><strong>Driven spin flips</strong><span>Ω sets the drive rate. The operators σ<sub>+</sub> and σ<sub>−</sub> raise and lower the spin. D and its adjoint D<sup>†</sup> give opposite kicks.</span></div>
+  </div>
+  <div class="columns">
+    <div><h3>The momentum kick</h3>
+      <p class="math">D = ∏ⱼ exp[i ηⱼ (aⱼ + aⱼ<sup>†</sup>)]</p>
+      <p>ηⱼ is the dimensionless Lamb–Dicke parameter. The operators aⱼ and aⱼ<sup>†</sup> remove and add a phonon. Their product aⱼ<sup>†</sup>aⱼ counts phonons.</p>
+    </div>
+    <div><h3>Time evolution within a stage</h3>
+      <p class="math">U(t) = exp[−2πi (H/h) t]</p>
+      <p>Here t is in µs. The drive period is τ<sub>S</sub> = 1/Ω. The default sequence spans about 13 periods. A switch changes Δ and preserves the joint state.</p>
+    </div>
+  </div>
+  <details><summary>Mode frequencies and couplings for all five chains</summary><div id="mode-table"></div></details>
+  <section id="spectral-model"><h3>How to read the spectra</h3>
+    <p>For each Δ, diagonalize H/h to obtain levels εᵢ in MHz. Each chart groups discrete lines into equal-width bins and divides the summed weights by the bin width. The vertical scale is shared across detunings within each chart.</p>
+    <div class="columns">
+      <div><h4>Energy probability density</h4><p class="math">P(ε) = ∑ᵢ ρᵢᵢ δ(ε − εᵢ)</p><p>ρ is the prepared state in that energy basis. All populations sum to one. The plotted energies use the rotating frame and can be negative.</p></div>
+      <div><h4>One-sided spin power density</h4><p class="math">S<sub>z</sub>(f) = ∑<sub>g &gt; 0</sub> 2 |A<sub>g</sub>|² δ(f − g)</p><p>For each positive gap g = εⱼ − εᵢ, add the complex amplitudes ρᵢⱼ ⟨j|σ<sub>z</sub>|i⟩ to get A<sub>g</sub>. This gives the oscillatory part of a fixed-detuning signal.<sup><a href="#n6" aria-label="Spectrum conventions, note 6">6</a></sup></p></div>
+    </div>
+    <a href="#spectra">Back to the spectra ↑</a>
+  </section>
+</section>
+
+<footer id="notes">
+  <div class="row"><h2>Sources &amp; notes</h2><a href="#experiment">Back to top ↑</a></div>
+  <ol>
+    <li id="n1"><b>Experiment.</b> Clos et al., <a href="https://doi.org/10.1103/PhysRevLett.117.170401" rel="noreferrer">Phys. Rev. Lett. 117, 170401 (2016)</a>. This is a new calculation. It uses neither the paper’s time series nor its code. Presets use central values from Supplemental Material, Table SIII (<a href="https://arxiv.org/pdf/1509.07712#page=12" rel="noreferrer">preprint Table III</a>). The addressed end ion is ²⁵Mg⁺, the other ions ²⁶Mg⁺. The axial model assumes equal masses. Choosing a mode changes only the illustration. Arrows show one phase of a mode, with exaggerated displacements.</li>
+    <li id="n2"><b>Conventions.</b> The paper’s prepared |↓⟩ (F = 3) corresponds here to σ<sub>z</sub> = +1, UP. The symbols νⱼ, Δ and Ω denote ωⱼ/(2π), ω<sub>z</sub>/(2π) and Ω<sub>paper</sub>/(2π) in MHz. The editable 0, +0.700 and −0.700 MHz examples follow a <a href="https://github.com/uwarring82/clos-prl-2016-sandbox/blob/099835436740b133afcdbc36ff093828436f3f5c/notes/2026-12-19-spin-benchmark-plan.md" rel="noreferrer">one- and two-ion numerical benchmark</a>. Negative detuning is a sign check outside the experimental scan. Applying these stages in sequence or to larger chains is exploratory.</li>
+    <li id="n3"><b>Finite basis.</b> Each mode retains states 0 through n<sub>c</sub> inclusive. The dense solver compares n<sub>c</sub> with n<sub>c</sub> − 2 (three ions use n<sub>c</sub> − 1). The maximum change is green below 0.01, amber below 0.05, otherwise red. Occupation changes are divided by max(1, occupation). A missing comparison is marked red. Retained initial probability is amber below 0.99 and red below 0.95. These checks do not establish convergence. For three ions the cutoff is 6 here, compared with 9–20 in the paper. Spectra use the larger basis only.</li>
+    <li id="n4"><b>Open-system measures.</b> Spin entropy quantifies bipartite entanglement only for a pure joint state. Logarithmic negativity uses the spin versus all modes. The largest summed increase among the three pairs is a lower bound on the Breuer–Laine–Piilo information backflow measure over the sampled window. Finite sampling can miss increases.</li>
+    <li id="n5"><b>Matrix product states.</b> The browser evolves a pure state with a symmetric time split, exponentiating the truncated position operator. The dense solver keeps a submatrix of a larger displacement matrix. The bond cap limits the number of Schmidt coefficients kept per split. Discarded squared weights diagnose compression alone. The <a href="https://github.com/uwarring82/clos-prl-2016-sandbox/blob/099835436740b133afcdbc36ff093828436f3f5c/bench/methods/CAP96.md" rel="noreferrer">preliminary thermal benchmarks</a> used different initial states and larger bonds. See the <a href="https://github.com/uwarring82/clos-2016-lab/blob/main/lab/MPS.md" rel="noreferrer">browser solver checks</a>.</li>
+    <li id="n6"><b>Discrete spectra.</b> The fixed-detuning spectra describe the prepared system, distinct from a bath spectral density or a Fourier transform of the switched trace. Gaps within 10⁻¹⁰ MHz are grouped, with zero frequency excluded. At most 10⁻⁸ of nonzero-frequency power is dropped from the line list. The chart range and bins affect only the display. The record includes all retained lines.</li>
+    <li><b>Software.</b> <a href="https://github.com/uwarring82/clos-2016-lab" rel="noreferrer">Source code and test instructions</a> · <a href="https://github.com/uwarring82/clos-2016-lab/blob/main/PROVENANCE.md" rel="noreferrer">Provenance</a>. AI-authored with OpenAI Codex and Claude, exploratory, not reviewed by a person. Code MIT, text and figures CC BY 4.0.</li>
+    <li><b>Privacy.</b> GitHub, which hosts this page, logs visitor IP addresses. The lab runs locally and saves a file only on request. Following a reference opens an external site.</li>
+  </ol>
+</footer>
 </main>
-<script id="bundle" type="application/json">{"worker":"// Real symmetric eigenproblem for the offline explorer. Only the upper\n// triangle is read. The input is work space and must be writable.\n// Returns ascending values and (optionally) eigenvectors as columns of a\n// row-major matrix. The vectors alias a. No dependency on a linear algebra\n// library or on the browser environment.\nfunction eigen(a, n, vectors = true) {\n  if (!Number.isInteger(n) || n \u003c 1 || a.length !== n * n) {\n    throw new RangeError(\"Expected a nonempty square matrix\");\n  }\n  const d = new Float64Array(n);\n  const e = new Float64Array(n - 1);\n  const work = new Float64Array(n);\n  const rows = vectors ? new Float64Array(n * n) : null;\n\n  // Keep the QR rotations away from overflow and underflow. Leave matrices\n  // near unit scale alone, including density operators with tiny entries.\n  let peak = 0;\n  for (let i = 0; i \u003c n; i++) {\n    for (let j = i; j \u003c n; j++) peak = Math.max(peak, Math.abs(a[i*n+j]));\n  }\n  if (!Number.isFinite(peak)) throw new RangeError(\"Non-finite matrix\");\n  const scale = peak > 1e100 || (peak !== 0 && peak \u003c 1e-100) ? peak : 1;\n  if (scale !== 1) {\n    for (let i = 0; i \u003c n; i++) {\n      for (let j = i; j \u003c n; j++) a[i*n+j] /= scale;\n    }\n  }\n\n  // Reduce A to tridiagonal form T = Q^T A Q. Keep the reflector v in\n  // row k and its coefficient tau in the vacated diagonal position.\n  for (let k = 0; k \u003c n; k++) {\n    const row = k*n, p = k + 1;\n    d[k] = a[row+k];\n    if (p === n) break;\n    const first = a[row+p];\n    let largest = 0;\n    for (let j = p + 1; j \u003c n; j++) largest = Math.max(largest, Math.abs(a[row+j]));\n    if (largest === 0) {\n      e[k] = first;\n      a[row+k] = 0;\n      continue;\n    }\n    largest = Math.max(largest, Math.abs(first));\n    let norm2 = 0;\n    for (let j = p; j \u003c n; j++) {\n      const t = a[row+j] / largest;\n      norm2 += t*t;\n    }\n    const sign = first \u003c 0 ? -1 : 1;\n    const norm = Math.sqrt(norm2);\n    e[k] = -sign * largest * norm;\n    for (let j = p; j \u003c n; j++) a[row+j] = (a[row+j] / largest) / norm;\n    a[row+p] += sign;\n    const tau = 1 / Math.abs(a[row+p]);\n    a[row+k] = tau;\n\n    // Symmetric rank-two update H A H = A - v w^T - w v^T, where\n    // H = I - tau v v^T and w = tau A v - (tau^2/2)(v^T A v) v.\n    work.fill(0, p);\n    let quadratic = 0;\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n;\n      const vi = a[row+i];\n      let sum = work[i] + a[base+i]*vi;\n      for (let j = i + 1; j \u003c n; j++) {\n        const x = a[base+j];\n        sum += x*a[row+j];\n        work[j] += x*vi;\n      }\n      work[i] = tau*sum;\n      quadratic += work[i]*vi;\n    }\n    const correction = 0.5*tau*quadratic;\n    for (let j = p; j \u003c n; j++) work[j] -= correction*a[row+j];\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n, vi = a[row+i], wi = work[i];\n      for (let j = i; j \u003c n; j++) a[base+j] -= vi*work[j] + wi*a[row+j];\n    }\n  }\n\n  // Store Q^T so that each rotation of the eigenvectors touches two\n  // contiguous rows. Skip all of this work for eigenvalues alone.\n  if (rows) {\n    for (let i = 0; i \u003c n; i++) rows[i*n+i] = 1;\n    for (let k = n - 3; k >= 0; k--) {\n      const row = k*n, tau = a[row+k];\n      if (!tau) continue;\n      for (let i = k + 1; i \u003c n; i++) {\n        const base = i*n;\n        let dot = 0;\n        for (let j = k + 1; j \u003c n; j++) dot += rows[base+j]*a[row+j];\n        dot *= tau;\n        for (let j = k + 1; j \u003c n; j++) rows[base+j] -= dot*a[row+j];\n      }\n    }\n  }\n  function rotate(i, c, s) {\n    const p = i*n, q = p+n;\n    for (let j = 0; j \u003c n; j++) {\n      const x = rows[p+j], y = rows[q+j];\n      rows[p+j] = c*x + s*y;\n      rows[q+j] = c*y - s*x;\n    }\n  }\n\n  // Implicit QR on the trailing unreduced block. Chase one off-band\n  // element down the tridiagonal with adjacent Givens rotations.\n  // Near a rank-deficient density matrix, both local diagonal entries can\n  // be much smaller than the backward error of tridiagonalization. Bound\n  // deflation by the input scale as well as by the local diagonal entries.\n  const floor = Math.max(Number.MIN_VALUE, Number.EPSILON*(peak/scale));\n  let last = n - 1, iterations = 0;\n  while (last > 0) {\n    let start = last;\n    while (start > 0) {\n      const size = Math.abs(d[start-1]) + Math.abs(d[start]);\n      if (Math.abs(e[start-1]) \u003c= Math.max(floor, Number.EPSILON*size)) {\n        e[start-1] = 0;\n        break;\n      }\n      start--;\n    }\n    if (start === last) {\n      last--;\n      iterations = 0;\n      continue;\n    }\n    if (++iterations > 100) throw new Error(\"Symmetric QR failed to converge\");\n\n    const delta = 0.5*(d[last-1] - d[last]), off = e[last-1];\n    // Choose the eigenvalue of the bottom 2x2 closest to d[last]\n    // (Wilkinson shift). The small rotation tangent also solves 2x2.\n    const tangent = off / (delta + (delta \u003c 0 ? -1 : 1)*Math.hypot(delta, off));\n    const shift = d[last] - tangent*off;\n    if (start === last-1) {\n      d[start] += tangent*off;\n      d[last] = shift;\n      e[start] = 0;\n      if (rows) {\n        const c = 1 / Math.sqrt(1 + tangent*tangent);\n        rotate(start, c, c*tangent);\n      }\n      continue;\n    }\n\n    let x = d[start] - shift, y = e[start];\n    for (let i = start; i \u003c last; i++) {\n      const radius = Math.hypot(x, y);\n      const c = radius === 0 ? 1 : x/radius;\n      const s = radius === 0 ? 0 : y/radius;\n      if (i !== start) e[i-1] = radius;\n      const gap = d[i+1] - d[i];\n      const change = s*(2*c*e[i] + s*gap);\n      d[i] += change;\n      d[i+1] -= change;\n      e[i] = (c*c - s*s)*e[i] + c*s*gap;\n      if (rows) rotate(i, c, s);\n      if (i \u003c last-1) {\n        x = e[i];\n        y = s*e[i+1];\n        e[i+1] *= c;\n      }\n    }\n  }\n\n  if (!rows) {\n    d.sort();\n    if (scale !== 1) for (let i = 0; i \u003c n; i++) d[i] *= scale;\n    return {values: d, vectors: null};\n  }\n  const order = Array.from({length: n}, (_, i) => i).sort((i, j) => d[i] - d[j]);\n  for (let j = 0; j \u003c n; j++) {\n    const src = order[j];\n    work[j] = scale*d[src];\n    for (let i = 0; i \u003c n; i++) a[i*n+j] = rows[src*n+i];\n  }\n  return {values: work, vectors: a};\n}\n\n;\n// Ascending eigenvalues of a complex Hermitian matrix, for entropies.\n// Both row-major inputs are overwritten. Only their upper triangles are\n// required and the diagonal is real. Uses eigen.js for the final QR step.\nfunction hermitianValues(re, im, n) {\n  if (!Number.isInteger(n) || n \u003c 1 || re.length !== n*n || im.length !== n*n) {\n    throw new RangeError(\"Expected square real and imaginary parts\");\n  }\n  let peak = 0;\n  for (let i = 0; i \u003c n; i++) {\n    for (let j = i; j \u003c n; j++) {\n      const ij = i*n+j;\n      peak = Math.max(peak, Math.abs(re[ij]), Math.abs(im[ij]));\n    }\n  }\n  if (!Number.isFinite(peak)) throw new RangeError(\"Non-finite Hermitian matrix\");\n  const scale = peak > 1e100 || (peak !== 0 && peak \u003c 1e-100) ? peak : 1;\n  if (scale !== 1) {\n    for (let i = 0; i \u003c n; i++) for (let j = i; j \u003c n; j++) {\n      re[i*n+j] /= scale;\n      im[i*n+j] /= scale;\n    }\n  }\n\n  const vr = new Float64Array(n), vi = new Float64Array(n);\n  const wr = new Float64Array(n), wi = new Float64Array(n);\n  for (let k = 0; k \u003c n-1; k++) {\n    const row = k*n, p = k+1;\n    let largest = 0;\n    for (let j = p+1; j \u003c n; j++) {\n      largest = Math.max(largest, Math.abs(re[row+j]), Math.abs(im[row+j]));\n    }\n    const xr = re[row+p], xi = -im[row+p];\n    if (largest === 0) {\n      re[row+p] = Math.hypot(xr, xi);\n      continue;\n    }\n\n    // Column x below the diagonal is the conjugate of the stored row.\n    // The reflector I - tau v v* uses v = x / norm(x) + phase(x_1) e_1.\n    largest = Math.max(largest, Math.abs(xr), Math.abs(xi));\n    let norm2 = 0;\n    for (let j = p; j \u003c n; j++) {\n      const r = re[row+j]/largest, s = -im[row+j]/largest;\n      vr[j] = r;\n      vi[j] = s;\n      norm2 += r*r + s*s;\n    }\n    const norm = Math.sqrt(norm2), first = Math.hypot(xr, xi);\n    const tau = 1 / (1 + (first / largest) / norm);\n    for (let j = p; j \u003c n; j++) {\n      vr[j] /= norm;\n      vi[j] /= norm;\n    }\n    vr[p] += first === 0 ? 1 : xr/first;\n    vi[p] += first === 0 ? 0 : xi/first;\n\n    // Apply the Hermitian rank-two update A \u003c- A - v w* - w v*\n    // with w = tau A v - 0.5 tau^2 (v* A v) v.\n    wr.fill(0, p);\n    wi.fill(0, p);\n    let quadratic = 0;\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n, r = vr[i], s = vi[i];\n      let real = wr[i] + re[base+i]*r, imag = wi[i] + re[base+i]*s;\n      for (let j = i+1; j \u003c n; j++) {\n        const a = re[base+j], b = im[base+j];\n        real += a*vr[j] - b*vi[j];\n        imag += a*vi[j] + b*vr[j];\n        wr[j] += a*r + b*s;\n        wi[j] += a*s - b*r;\n      }\n      wr[i] = tau*real;\n      wi[i] = tau*imag;\n      quadratic += wr[i]*r + wi[i]*s;\n    }\n    const correction = 0.5*tau*quadratic;\n    for (let j = p; j \u003c n; j++) {\n      wr[j] -= correction*vr[j];\n      wi[j] -= correction*vi[j];\n    }\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n, a = vr[i], b = vi[i], c = wr[i], d = wi[i];\n      re[base+i] -= 2*(a*c + b*d);\n      for (let j = i+1; j \u003c n; j++) {\n        re[base+j] -= a*wr[j] + b*wi[j] + c*vr[j] + d*vi[j];\n        im[base+j] -= b*wr[j] - a*wi[j] + d*vr[j] - c*vi[j];\n      }\n    }\n\n    // Diagonal rephasing makes every tridiagonal off-diagonal entry real\n    // and nonnegative. Only its magnitude is needed for the spectrum.\n    re[row+p] = largest*norm;\n    re.fill(0, row+p+1, row+n);\n  }\n  const values = eigen(re, n, false).values;\n  if (scale !== 1) for (let j = 0; j \u003c n; j++) values[j] *= scale;\n  return values;\n}\n\n;\n// Offline finite-box dynamics, MHz and microseconds. AI-authored; see PROVENANCE.md.\nif (typeof module !== 'undefined') {\n  const fs=require('node:fs'),vm=require('node:vm');\n  if(typeof eigen==='undefined')vm.runInThisContext(fs.readFileSync(__dirname+'/../explorer/eigen.js','utf8'));\n  if(typeof hermitianValues==='undefined')vm.runInThisContext(fs.readFileSync(__dirname+'/../explorer/hermitian.js','utf8'));\n}\nconst labZeros=n=>new Float64Array(n);\nfunction labConfig(input){\n  const c={...input,nc:input.nc??[0,16,10,6][input.N],spin:input.spin??{theta:0,phi:0},samples:input.samples??300};\n  const f=Number.isFinite;\n  if(![1,2,3].includes(c.N)||!Number.isInteger(c.nc)||c.nc\u003c1||c.nc>[0,20,20,6][c.N]||!f(c.drive)||!Number.isInteger(c.samples)||c.samples\u003c2||c.samples>2001||!f(c.spin.theta)||!f(c.spin.phi)||!Array.isArray(c.stages)||c.stages.length!==3||c.stages.some(s=>!f(s.det)||!f(s.duration)||s.duration\u003c=0)||[c.omega,c.eta,c.modes].some(a=>!Array.isArray(a)||a.length!==c.N)||c.omega.some(x=>!f(x)||x\u003c=0)||c.eta.some(x=>!f(x)))throw Error('Invalid config');\n  for(const m of c.modes)if(m.type==='thermal'?!f(m.nbar)||m.nbar\u003c0:m.type==='fock'?!Number.isInteger(m.n)||m.n\u003c0||m.n>c.nc:m.type==='coherent'?!f(m.abs)||m.abs\u003c0||!f(m.arg):true)throw Error('Invalid mode');\n  return c;\n}\nfunction labDisplacement(q,eta){\n  const m=q+30,a=labZeros(m*m),out=labZeros(q*q);\n  for(let i=1;i\u003cm;i++)a[(i-1)*m+i]=Math.sqrt(i);\n  const {values:w,vectors:v}=eigen(a,m);\n  for(let i=0;i\u003cq;i++)for(let j=0;j\u003cq;j++)for(let k=0;k\u003cm;k++)out[i*q+j]+=v[i*m+k]*v[j*m+k]*Math.cos(eta*w[k]+(j-i)*Math.PI/2);\n  return out;\n}\n// V^T A V, using contiguous inner loops; V is real orthogonal.\nfunction labTransform(a,v,n){\n  if(!a.some(x=>x!==0))return labZeros(n*n);\n  const tmp=labZeros(n*n),out=labZeros(n*n);\n  for(let i=0;i\u003cn;i++)for(let k=0;k\u003cn;k++){const x=a[i*n+k];if(x===0)continue;for(let j=0;j\u003cn;j++)tmp[i*n+j]+=x*v[k*n+j];}\n  for(let k=0;k\u003cn;k++)for(let i=0;i\u003cn;i++){const x=v[k*n+i];if(x===0)continue;for(let j=0;j\u003cn;j++)out[i*n+j]+=x*tmp[k*n+j];}\n  return out;\n}\nfunction labTranspose(v,n){const a=labZeros(n*n);for(let i=0;i\u003cn;i++)for(let j=0;j\u003cn;j++)a[i*n+j]=v[j*n+i];return a;}\nfunction labPhase(r,e,t,n){\n  const re=labZeros(n*n),im=labZeros(n*n);\n  for(let i=0;i\u003cn;i++)for(let j=0;j\u003cn;j++){const k=i*n+j,p=-2*Math.PI*(e[i]-e[j])*t,co=Math.cos(p),si=Math.sin(p);re[k]=r.re[k]*co-r.im[k]*si;im[k]=r.re[k]*si+r.im[k]*co;}\n  return {re,im};\n}\nfunction labSetup(c){\n  const q=c.nc+1,d=q**c.N,n=2*d,digits=Array.from({length:c.N},(_,j)=>Int32Array.from({length:d},(_,i)=>Math.floor(i/q**(c.N-1-j))%q));\n  let retained=1,pure=true;\n  const local=c.modes.map(m=>{\n    const re=labZeros(q*q),im=labZeros(q*q);let mass=0;\n    if(m.type==='coherent'){\n      const p=labZeros(q);p[0]=Math.exp(-m.abs*m.abs);for(let i=1;i\u003cq;i++)p[i]=p[i-1]*m.abs*m.abs/i;mass=p.reduce((a,b)=>a+b,0);\n      for(let i=0;i\u003cq;i++)for(let j=0;j\u003cq;j++){const angle=(i-j)*(m.arg-Math.PI/2),a=Math.sqrt(p[i]*p[j])/mass;re[i*q+j]=a*Math.cos(angle);im[i*q+j]=a*Math.sin(angle);}\n    }else{\n      for(let i=0;i\u003cq;i++){const p=m.type==='fock'?+(i===m.n):(m.nbar/(1+m.nbar))**i/(1+m.nbar);re[i*q+i]=p;mass+=p;}\n      if(m.type==='thermal'&&m.nbar>0)pure=false;for(let i=0;i\u003cq;i++)re[i*q+i]/=mass;\n    }\n    retained*=mass;return {re,im};\n  });\n  if(!(retained>0)||!Number.isFinite(retained))throw Error('Initial box has zero representable weight');\n  // Four Hermitian operators I/2, sx/2, sy/2, sz/2 tensor the same mode state.\n  const rho=Array.from({length:4},()=>({re:labZeros(n*n),im:labZeros(n*n)}));\n  for(let i=0;i\u003cd;i++)for(let j=0;j\u003cd;j++){\n    let x=1,y=0;for(let k=0;k\u003cc.N;k++){const a=digits[k][i]*q+digits[k][j],u=local[k].re[a],v=local[k].im[a];[x,y]=[x*u-y*v,x*v+y*u];}\n    for(let s=0;s\u003c2;s++)for(let t=0;t\u003c2;t++){const k=(s*d+i)*n+t*d+j;\n      if(s===t){rho[0].re[k]=x/2;rho[0].im[k]=y/2;rho[3].re[k]=(1-2*s)*x/2;rho[3].im[k]=(1-2*s)*y/2;}\n      else{rho[1].re[k]=x/2;rho[1].im[k]=y/2;rho[2].re[k]=(1-2*s)*y/2;rho[2].im[k]=-(1-2*s)*x/2;}\n    }\n  }\n  const ds=c.eta.map(e=>labDisplacement(q,e)),base=labZeros(n*n),ops=Array.from({length:4+c.N},()=>({re:labZeros(n*n),im:labZeros(n*n)}));\n  for(let i=0;i\u003cn;i++){const a=i%d,s=Math.floor(i/d);let en=0;for(let j=0;j\u003cc.N;j++){en+=c.omega[j]*digits[j][a];ops[4+j].re[i*n+i]=digits[j][a];}base[i*n+i]=en;ops[0].re[i*n+i]=1;ops[3].re[i*n+i]=1-2*s;ops[1].re[i*n+(1-s)*d+a]=1;ops[2].im[i*n+(1-s)*d+a]=2*s-1;}\n  for(let i=0;i\u003cd;i++)for(let j=0;j\u003cd;j++){let x=c.drive/2;for(let k=0;k\u003cc.N;k++)x*=ds[k][digits[k][i]*q+digits[k][j]];base[i*n+d+j]=base[(d+j)*n+i]=x;}\n  return {n,d,rho,ops,base,retained,pure};\n}\nfunction labTimes(c){const b=[0];for(const s of c.stages)b.push(b.at(-1)+s.duration);const t=Array.from({length:c.samples},(_,i)=>b[3]*i/(c.samples-1)).concat(b).sort((a,b)=>a-b);return t.filter((x,i)=>i===0||x-t[i-1]>1e-12);}\n// Spectral sums use trigonometric recurrence on the uniform interior grid.\n// Boundary intervals are evaluated explicitly, avoiding time-stepping error.\nfunction labCurve(a,o,e,times,n,step){\n  const out=labZeros(times.length),tau=-2*Math.PI;\n  for(let i=0;i\u003cn;i++)for(let j=i;j\u003cn;j++){\n    const k=i*n+j,f=i===j?1:2,x=f*(a.re[k]*o.re[k]+a.im[k]*o.im[k]),y=f*(a.re[k]*o.im[k]-a.im[k]*o.re[k]);\n    if(x===0&&y===0)continue;\n    const w=tau*(e[i]-e[j]),cd=Math.cos(w*step),sd=Math.sin(w*step);\n    let co=Math.cos(w*times[0]),si=Math.sin(w*times[0]);\n    for(let t=0;t\u003ctimes.length;t++){\n      out[t]+=x*co+y*si;\n      if(t+1\u003ctimes.length){\n        if(Math.abs(times[t+1]-times[t]-step)\u003c1e-12){const next=co*cd-si*sd;si=si*cd+co*sd;co=next;}\n        else{co=Math.cos(w*times[t+1]);si=Math.sin(w*times[t+1]);}\n      }\n    }\n  }\n  return out;\n}\nfunction labCalculate(c,onProgress,requested){\n  const {n,d,ops,base,retained,pure,rho:initial}=labSetup(c);let rho=initial,start=0,previous=null;\n  const t=labTimes(c),r={t,stage:[],sx:[],sy:[],sz:[],occupation:Array.from({length:c.N},()=>[]),spinEntropy:[],pure,distance:{x:[],y:[],z:[]},backflow:{x:0,y:0,z:0},retained:{value:retained,level:retained\u003c.95?'red':retained\u003c.99?'amber':'green'},norm:[],stageEnergy:[]};\n  const b=[1,Math.sin(c.spin.theta)*Math.cos(c.spin.phi),Math.sin(c.spin.theta)*Math.sin(c.spin.phi),Math.cos(c.spin.theta)];let cursor=0;\n  for(let s=0;s\u003c3;s++){\n    const h=base.slice();for(let i=0;i\u003cn;i++)h[i*n+i]+=(i\u003cd?1:-1)*c.stages[s].det/2;\n    const {values:e,vectors:v}=eigen(h,n);\n    let basis=v;\n    if(previous){\n      basis=labZeros(n*n);\n      for(let k=0;k\u003cn;k++)for(let i=0;i\u003cn;i++){const x=previous[k*n+i];for(let j=0;j\u003cn;j++)basis[i*n+j]+=x*v[k*n+j];}\n    }\n    rho=rho.map(a=>({re:labTransform(a.re,basis,n),im:labTransform(a.im,basis,n)}));\n    const ob=ops.map(a=>({re:labTransform(a.re,v,n),im:labTransform(a.im,v,n)}));\n    const energy=rho.map(a=>e.reduce((sum,x,i)=>sum+x*a.re[i*n+i],0)).reduce((sum,x,i)=>sum+x*b[i],0),end=start+c.stages[s].duration;\n    const indices=[];while(cursor\u003ct.length&&(s===2||t[cursor]\u003cend-1e-12))indices.push(cursor++);\n    if(requested!==undefined&&indices.includes(requested)){\n      const re=labZeros(n*n),im=labZeros(n*n);rho.forEach((a,k)=>{const p=labPhase(a,e,t[requested]-start,n);for(let i=0;i\u003cn*n;i++){re[i]+=b[k]*p.re[i];im[i]+=b[k]*p.im[i];}});const vt=labTranspose(v,n);return {re:labTransform(re,vt,n),im:labTransform(im,vt,n),n,d};\n    }\n    if(requested===undefined){\n      const selected={re:labZeros(n*n),im:labZeros(n*n)};\n      for(let a=0;a\u003c4;a++)for(let k=0;k\u003cn*n;k++){selected.re[k]+=b[a]*rho[a].re[k];selected.im[k]+=b[a]*rho[a].im[k];}\n      const times=indices.map(i=>t[i]-start),step=t.at(-1)/(c.samples-1);\n      const actual=ob.map(o=>labCurve(selected,o,e,times,n,step));\n      const channels=[1,2,3].map(k=>[1,2,3].map(o=>labCurve(rho[k],ob[o],e,times,n,step)));\n      for(let z=0;z\u003cindices.length;z++){\n        r.stage.push(s);r.norm.push(actual[0][z]);r.sx.push(actual[1][z]);r.sy.push(actual[2][z]);r.sz.push(actual[3][z]);r.stageEnergy.push(energy);\n        for(let j=0;j\u003cc.N;j++)r.occupation[j].push(actual[4+j][z]);\n        const p=Math.max(0,Math.min(.5,(1-Math.hypot(actual[1][z],actual[2][z],actual[3][z]))/2));r.spinEntropy.push(p===0?0:-p*Math.log2(p)-(1-p)*Math.log2(1-p));\n        ['x','y','z'].forEach((key,k)=>r.distance[key].push(Math.hypot(...channels[k].map(a=>a[z]))));\n      }\n    }\n    rho=rho.map(a=>labPhase(a,e,c.stages[s].duration,n));previous=v;start=end;if(onProgress)onProgress((s+1)/3);\n  }\n  for(const k of ['x','y','z'])for(let i=1;i\u003ct.length;i++)r.backflow[k]+=Math.max(0,r.distance[k][i]-r.distance[k][i-1]);return r;\n}\nfunction run(config,onProgress){\n  const c=labConfig(config),r=labCalculate(c,onProgress&&(x=>onProgress(x/2))),lower=c.nc-(c.N===3?1:2);\n  const comparable=c.nc>=3&&!c.modes.some(m=>m.type==='fock'&&m.n>lower),low=comparable?labCalculate({...c,nc:lower},onProgress&&(x=>onProgress(.5+x/2))):null;\n  r.flags={};const curves=x=>({...Object.fromEntries(['sx','sy','sz','spinEntropy'].map(k=>[k,x[k]])),...Object.fromEntries(['x','y','z'].map(k=>['distance.'+k,x.distance[k]])),...Object.fromEntries(x.occupation.map((a,j)=>['occupation.'+j,a]))}),other=low&&curves(low);\n  for(const [key,a] of Object.entries(curves(r))){const diff=low?Math.max(...a.map((x,i)=>Math.abs(x-other[key][i])/(key.startsWith('occupation.')?Math.max(1,Math.abs(x)):1))):null;r.flags[key]=low?{diff,level:diff\u003c.01?'green':diff\u003c.05?'amber':'red'}:{diff:null,level:'red',reason:'not checked'};}\n  if(onProgress)onProgress(1);return r;\n}\nfunction negativity(config,sampleIndex){\n  const c=labConfig(config);if(!Number.isInteger(sampleIndex)||sampleIndex\u003c0||sampleIndex>=labTimes(c).length)throw Error('Invalid sample index');\n  const {re,im,n,d}=labCalculate(c,null,sampleIndex),a=labZeros(n*n),b=labZeros(n*n);\n  for(let i=0;i\u003cn;i++)for(let j=i;j\u003cn;j++){const row=Math.floor(j/d)*d+i%d,col=Math.floor(i/d)*d+j%d;a[i*n+j]=re[row*n+col];b[i*n+j]=im[row*n+col];}\n  return Math.max(0,Math.log2(hermitianValues(a,b,n).reduce((sum,x)=>sum+Math.abs(x),0)));\n}\nif (typeof module !== 'undefined') module.exports = {run, negativity};\n\n;\n// This adapter only routes messages; all numerical work belongs to the engine.\nlet activeConfig = null;\nself.onmessage = async function (event) {\n  const {type, config, sampleIndex} = event.data;\n  try {\n    if (type === 'run') {\n      activeConfig = config;\n      const result = await run(config, fraction => self.postMessage({type:'progress', fraction}));\n      self.postMessage({type:'result', result});\n    } else if (type === 'negativity') {\n      if (!activeConfig) throw new Error('Run first.');\n      const value = await negativity(activeConfig, sampleIndex);\n      self.postMessage({type:'negativity', value, sampleIndex});\n    } else throw new Error('Unknown worker request.');\n  } catch (error) {\n    self.postMessage({type:'error', message:String(error.message || error)});\n  }\n};\n","presets":[{"N":1,"nc":20,"drive":0.73,"det":0,"omega":[0.724],"eta":[0.54],"nbar":[0.8],"cycles":13,"steps":261,"spin":1},{"N":2,"nc":20,"drive":0.95,"det":0,"omega":[0.707,1.2245599209511961],"eta":[0.38183766184073564,0.29013388159235637],"nbar":[0.3,1.0],"cycles":13,"steps":261,"spin":1},{"N":3,"nc":6,"drive":1.28,"det":0,"omega":[0.707,1.2245599209511961,1.7026814734412306],"eta":[0.31176914536239797,0.29013388159235637,0.14205650849031456],"nbar":[0.6,1.1,0.9],"cycles":13,"steps":261,"spin":1}],"engineVersion":"sha256:cdc417d91987a3c75afa1b788a8445ef9d6a9efa40483e248742bd75c2057c61","stub":false}</script>
-<script>(() => {
+<script id="bundle" type="application/json">{"worker":"// Real symmetric eigenproblem for the offline explorer. Only the upper\n// triangle is read. The input is work space and must be writable.\n// Returns ascending values and (optionally) eigenvectors as columns of a\n// row-major matrix. The vectors alias a. No dependency on a linear algebra\n// library or on the browser environment.\nfunction eigen(a, n, vectors = true) {\n  if (!Number.isInteger(n) || n \u003c 1 || a.length !== n * n) {\n    throw new RangeError(\"Expected a nonempty square matrix\");\n  }\n  const d = new Float64Array(n);\n  const e = new Float64Array(n - 1);\n  const work = new Float64Array(n);\n  const rows = vectors ? new Float64Array(n * n) : null;\n\n  // Keep the QR rotations away from overflow and underflow. Leave matrices\n  // near unit scale alone, including density operators with tiny entries.\n  let peak = 0;\n  for (let i = 0; i \u003c n; i++) {\n    for (let j = i; j \u003c n; j++) peak = Math.max(peak, Math.abs(a[i*n+j]));\n  }\n  if (!Number.isFinite(peak)) throw new RangeError(\"Non-finite matrix\");\n  const scale = peak > 1e100 || (peak !== 0 && peak \u003c 1e-100) ? peak : 1;\n  if (scale !== 1) {\n    for (let i = 0; i \u003c n; i++) {\n      for (let j = i; j \u003c n; j++) a[i*n+j] /= scale;\n    }\n  }\n\n  // Reduce A to tridiagonal form T = Q^T A Q. Keep the reflector v in\n  // row k and its coefficient tau in the vacated diagonal position.\n  for (let k = 0; k \u003c n; k++) {\n    const row = k*n, p = k + 1;\n    d[k] = a[row+k];\n    if (p === n) break;\n    const first = a[row+p];\n    let largest = 0;\n    for (let j = p + 1; j \u003c n; j++) largest = Math.max(largest, Math.abs(a[row+j]));\n    if (largest === 0) {\n      e[k] = first;\n      a[row+k] = 0;\n      continue;\n    }\n    largest = Math.max(largest, Math.abs(first));\n    let norm2 = 0;\n    for (let j = p; j \u003c n; j++) {\n      const t = a[row+j] / largest;\n      norm2 += t*t;\n    }\n    const sign = first \u003c 0 ? -1 : 1;\n    const norm = Math.sqrt(norm2);\n    e[k] = -sign * largest * norm;\n    for (let j = p; j \u003c n; j++) a[row+j] = (a[row+j] / largest) / norm;\n    a[row+p] += sign;\n    const tau = 1 / Math.abs(a[row+p]);\n    a[row+k] = tau;\n\n    // Symmetric rank-two update H A H = A - v w^T - w v^T, where\n    // H = I - tau v v^T and w = tau A v - (tau^2/2)(v^T A v) v.\n    work.fill(0, p);\n    let quadratic = 0;\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n;\n      const vi = a[row+i];\n      let sum = work[i] + a[base+i]*vi;\n      for (let j = i + 1; j \u003c n; j++) {\n        const x = a[base+j];\n        sum += x*a[row+j];\n        work[j] += x*vi;\n      }\n      work[i] = tau*sum;\n      quadratic += work[i]*vi;\n    }\n    const correction = 0.5*tau*quadratic;\n    for (let j = p; j \u003c n; j++) work[j] -= correction*a[row+j];\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n, vi = a[row+i], wi = work[i];\n      for (let j = i; j \u003c n; j++) a[base+j] -= vi*work[j] + wi*a[row+j];\n    }\n  }\n\n  // Store Q^T so that each rotation of the eigenvectors touches two\n  // contiguous rows. Skip all of this work for eigenvalues alone.\n  if (rows) {\n    for (let i = 0; i \u003c n; i++) rows[i*n+i] = 1;\n    for (let k = n - 3; k >= 0; k--) {\n      const row = k*n, tau = a[row+k];\n      if (!tau) continue;\n      for (let i = k + 1; i \u003c n; i++) {\n        const base = i*n;\n        let dot = 0;\n        for (let j = k + 1; j \u003c n; j++) dot += rows[base+j]*a[row+j];\n        dot *= tau;\n        for (let j = k + 1; j \u003c n; j++) rows[base+j] -= dot*a[row+j];\n      }\n    }\n  }\n  function rotate(i, c, s) {\n    const p = i*n, q = p+n;\n    for (let j = 0; j \u003c n; j++) {\n      const x = rows[p+j], y = rows[q+j];\n      rows[p+j] = c*x + s*y;\n      rows[q+j] = c*y - s*x;\n    }\n  }\n\n  // Implicit QR on the trailing unreduced block. Chase one off-band\n  // element down the tridiagonal with adjacent Givens rotations.\n  // Near a rank-deficient density matrix, both local diagonal entries can\n  // be much smaller than the backward error of tridiagonalization. Bound\n  // deflation by the input scale as well as by the local diagonal entries.\n  const floor = Math.max(Number.MIN_VALUE, Number.EPSILON*(peak/scale));\n  let last = n - 1, iterations = 0;\n  while (last > 0) {\n    let start = last;\n    while (start > 0) {\n      const size = Math.abs(d[start-1]) + Math.abs(d[start]);\n      if (Math.abs(e[start-1]) \u003c= Math.max(floor, Number.EPSILON*size)) {\n        e[start-1] = 0;\n        break;\n      }\n      start--;\n    }\n    if (start === last) {\n      last--;\n      iterations = 0;\n      continue;\n    }\n    if (++iterations > 100) throw new Error(\"Symmetric QR failed to converge\");\n\n    const delta = 0.5*(d[last-1] - d[last]), off = e[last-1];\n    // Choose the eigenvalue of the bottom 2x2 closest to d[last]\n    // (Wilkinson shift). The small rotation tangent also solves 2x2.\n    const tangent = off / (delta + (delta \u003c 0 ? -1 : 1)*Math.hypot(delta, off));\n    const shift = d[last] - tangent*off;\n    if (start === last-1) {\n      d[start] += tangent*off;\n      d[last] = shift;\n      e[start] = 0;\n      if (rows) {\n        const c = 1 / Math.sqrt(1 + tangent*tangent);\n        rotate(start, c, c*tangent);\n      }\n      continue;\n    }\n\n    let x = d[start] - shift, y = e[start];\n    for (let i = start; i \u003c last; i++) {\n      const radius = Math.hypot(x, y);\n      const c = radius === 0 ? 1 : x/radius;\n      const s = radius === 0 ? 0 : y/radius;\n      if (i !== start) e[i-1] = radius;\n      const gap = d[i+1] - d[i];\n      const change = s*(2*c*e[i] + s*gap);\n      d[i] += change;\n      d[i+1] -= change;\n      e[i] = (c*c - s*s)*e[i] + c*s*gap;\n      if (rows) rotate(i, c, s);\n      if (i \u003c last-1) {\n        x = e[i];\n        y = s*e[i+1];\n        e[i+1] *= c;\n      }\n    }\n  }\n\n  if (!rows) {\n    d.sort();\n    if (scale !== 1) for (let i = 0; i \u003c n; i++) d[i] *= scale;\n    return {values: d, vectors: null};\n  }\n  const order = Array.from({length: n}, (_, i) => i).sort((i, j) => d[i] - d[j]);\n  for (let j = 0; j \u003c n; j++) {\n    const src = order[j];\n    work[j] = scale*d[src];\n    for (let i = 0; i \u003c n; i++) a[i*n+j] = rows[src*n+i];\n  }\n  return {values: work, vectors: a};\n}\n\n;\n// Ascending eigenvalues of a complex Hermitian matrix, for entropies.\n// Both row-major inputs are overwritten. Only their upper triangles are\n// required and the diagonal is real. Uses eigen.js for the final QR step.\nfunction hermitianValues(re, im, n) {\n  if (!Number.isInteger(n) || n \u003c 1 || re.length !== n*n || im.length !== n*n) {\n    throw new RangeError(\"Expected square real and imaginary parts\");\n  }\n  let peak = 0;\n  for (let i = 0; i \u003c n; i++) {\n    for (let j = i; j \u003c n; j++) {\n      const ij = i*n+j;\n      peak = Math.max(peak, Math.abs(re[ij]), Math.abs(im[ij]));\n    }\n  }\n  if (!Number.isFinite(peak)) throw new RangeError(\"Non-finite Hermitian matrix\");\n  const scale = peak > 1e100 || (peak !== 0 && peak \u003c 1e-100) ? peak : 1;\n  if (scale !== 1) {\n    for (let i = 0; i \u003c n; i++) for (let j = i; j \u003c n; j++) {\n      re[i*n+j] /= scale;\n      im[i*n+j] /= scale;\n    }\n  }\n\n  const vr = new Float64Array(n), vi = new Float64Array(n);\n  const wr = new Float64Array(n), wi = new Float64Array(n);\n  for (let k = 0; k \u003c n-1; k++) {\n    const row = k*n, p = k+1;\n    let largest = 0;\n    for (let j = p+1; j \u003c n; j++) {\n      largest = Math.max(largest, Math.abs(re[row+j]), Math.abs(im[row+j]));\n    }\n    const xr = re[row+p], xi = -im[row+p];\n    if (largest === 0) {\n      re[row+p] = Math.hypot(xr, xi);\n      continue;\n    }\n\n    // Column x below the diagonal is the conjugate of the stored row.\n    // The reflector I - tau v v* uses v = x / norm(x) + phase(x_1) e_1.\n    largest = Math.max(largest, Math.abs(xr), Math.abs(xi));\n    let norm2 = 0;\n    for (let j = p; j \u003c n; j++) {\n      const r = re[row+j]/largest, s = -im[row+j]/largest;\n      vr[j] = r;\n      vi[j] = s;\n      norm2 += r*r + s*s;\n    }\n    const norm = Math.sqrt(norm2), first = Math.hypot(xr, xi);\n    const tau = 1 / (1 + (first / largest) / norm);\n    for (let j = p; j \u003c n; j++) {\n      vr[j] /= norm;\n      vi[j] /= norm;\n    }\n    vr[p] += first === 0 ? 1 : xr/first;\n    vi[p] += first === 0 ? 0 : xi/first;\n\n    // Apply the Hermitian rank-two update A \u003c- A - v w* - w v*\n    // with w = tau A v - 0.5 tau^2 (v* A v) v.\n    wr.fill(0, p);\n    wi.fill(0, p);\n    let quadratic = 0;\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n, r = vr[i], s = vi[i];\n      let real = wr[i] + re[base+i]*r, imag = wi[i] + re[base+i]*s;\n      for (let j = i+1; j \u003c n; j++) {\n        const a = re[base+j], b = im[base+j];\n        real += a*vr[j] - b*vi[j];\n        imag += a*vi[j] + b*vr[j];\n        wr[j] += a*r + b*s;\n        wi[j] += a*s - b*r;\n      }\n      wr[i] = tau*real;\n      wi[i] = tau*imag;\n      quadratic += wr[i]*r + wi[i]*s;\n    }\n    const correction = 0.5*tau*quadratic;\n    for (let j = p; j \u003c n; j++) {\n      wr[j] -= correction*vr[j];\n      wi[j] -= correction*vi[j];\n    }\n    for (let i = p; i \u003c n; i++) {\n      const base = i*n, a = vr[i], b = vi[i], c = wr[i], d = wi[i];\n      re[base+i] -= 2*(a*c + b*d);\n      for (let j = i+1; j \u003c n; j++) {\n        re[base+j] -= a*wr[j] + b*wi[j] + c*vr[j] + d*vi[j];\n        im[base+j] -= b*wr[j] - a*wi[j] + d*vr[j] - c*vi[j];\n      }\n    }\n\n    // Diagonal rephasing makes every tridiagonal off-diagonal entry real\n    // and nonnegative. Only its magnitude is needed for the spectrum.\n    re[row+p] = largest*norm;\n    re.fill(0, row+p+1, row+n);\n  }\n  const values = eigen(re, n, false).values;\n  if (scale !== 1) for (let j = 0; j \u003c n; j++) values[j] *= scale;\n  return values;\n}\n\n;\n// Offline finite-box dynamics, MHz and microseconds. AI-authored; see PROVENANCE.md.\nif (typeof module !== 'undefined') {\n  const fs=require('node:fs'),vm=require('node:vm');\n  if(typeof eigen==='undefined')vm.runInThisContext(fs.readFileSync(__dirname+'/../explorer/eigen.js','utf8'));\n  if(typeof hermitianValues==='undefined')vm.runInThisContext(fs.readFileSync(__dirname+'/../explorer/hermitian.js','utf8'));\n}\nconst labZeros=n=>new Float64Array(n);\nfunction labConfig(input){\n  const c={...input,nc:input.nc??[0,16,10,6][input.N],spin:input.spin??{theta:0,phi:0},samples:input.samples??300};\n  const f=Number.isFinite;\n  if(![1,2,3].includes(c.N)||!Number.isInteger(c.nc)||c.nc\u003c1||c.nc>[0,20,20,6][c.N]||!f(c.drive)||!Number.isInteger(c.samples)||c.samples\u003c2||c.samples>2001||!f(c.spin.theta)||!f(c.spin.phi)||!Array.isArray(c.stages)||c.stages.length!==3||c.stages.some(s=>!f(s.det)||!f(s.duration)||s.duration\u003c=0)||[c.omega,c.eta,c.modes].some(a=>!Array.isArray(a)||a.length!==c.N)||c.omega.some(x=>!f(x)||x\u003c=0)||c.eta.some(x=>!f(x)))throw Error('Invalid config');\n  for(const m of c.modes)if(m.type==='thermal'?!f(m.nbar)||m.nbar\u003c0:m.type==='fock'?!Number.isInteger(m.n)||m.n\u003c0||m.n>c.nc:m.type==='coherent'?!f(m.abs)||m.abs\u003c0||!f(m.arg):true)throw Error('Invalid mode');\n  return c;\n}\nfunction labDisplacement(q,eta){\n  const m=q+30,a=labZeros(m*m),out=labZeros(q*q);\n  for(let i=1;i\u003cm;i++)a[(i-1)*m+i]=Math.sqrt(i);\n  const {values:w,vectors:v}=eigen(a,m);\n  for(let i=0;i\u003cq;i++)for(let j=0;j\u003cq;j++)for(let k=0;k\u003cm;k++)out[i*q+j]+=v[i*m+k]*v[j*m+k]*Math.cos(eta*w[k]+(j-i)*Math.PI/2);\n  return out;\n}\n// V^T A V, using contiguous inner loops; V is real orthogonal.\nfunction labTransform(a,v,n){\n  if(!a.some(x=>x!==0))return labZeros(n*n);\n  const tmp=labZeros(n*n),out=labZeros(n*n);\n  for(let i=0;i\u003cn;i++)for(let k=0;k\u003cn;k++){const x=a[i*n+k];if(x===0)continue;for(let j=0;j\u003cn;j++)tmp[i*n+j]+=x*v[k*n+j];}\n  for(let k=0;k\u003cn;k++)for(let i=0;i\u003cn;i++){const x=v[k*n+i];if(x===0)continue;for(let j=0;j\u003cn;j++)out[i*n+j]+=x*tmp[k*n+j];}\n  return out;\n}\nfunction labTranspose(v,n){const a=labZeros(n*n);for(let i=0;i\u003cn;i++)for(let j=0;j\u003cn;j++)a[i*n+j]=v[j*n+i];return a;}\nfunction labPhase(r,e,t,n){\n  const re=labZeros(n*n),im=labZeros(n*n);\n  for(let i=0;i\u003cn;i++)for(let j=0;j\u003cn;j++){const k=i*n+j,p=-2*Math.PI*(e[i]-e[j])*t,co=Math.cos(p),si=Math.sin(p);re[k]=r.re[k]*co-r.im[k]*si;im[k]=r.re[k]*si+r.im[k]*co;}\n  return {re,im};\n}\nfunction labSetup(c){\n  const q=c.nc+1,d=q**c.N,n=2*d,digits=Array.from({length:c.N},(_,j)=>Int32Array.from({length:d},(_,i)=>Math.floor(i/q**(c.N-1-j))%q));\n  let retained=1,pure=true;\n  const local=c.modes.map(m=>{\n    const re=labZeros(q*q),im=labZeros(q*q);let mass=0;\n    if(m.type==='coherent'){\n      const p=labZeros(q);p[0]=Math.exp(-m.abs*m.abs);for(let i=1;i\u003cq;i++)p[i]=p[i-1]*m.abs*m.abs/i;mass=p.reduce((a,b)=>a+b,0);\n      for(let i=0;i\u003cq;i++)for(let j=0;j\u003cq;j++){const angle=(i-j)*(m.arg-Math.PI/2),a=Math.sqrt(p[i]*p[j])/mass;re[i*q+j]=a*Math.cos(angle);im[i*q+j]=a*Math.sin(angle);}\n    }else{\n      for(let i=0;i\u003cq;i++){const p=m.type==='fock'?+(i===m.n):(m.nbar/(1+m.nbar))**i/(1+m.nbar);re[i*q+i]=p;mass+=p;}\n      if(m.type==='thermal'&&m.nbar>0)pure=false;for(let i=0;i\u003cq;i++)re[i*q+i]/=mass;\n    }\n    retained*=mass;return {re,im};\n  });\n  if(!(retained>0)||!Number.isFinite(retained))throw Error('Initial box has zero representable weight');\n  // Four Hermitian operators I/2, sx/2, sy/2, sz/2 tensor the same mode state.\n  const rho=Array.from({length:4},()=>({re:labZeros(n*n),im:labZeros(n*n)}));\n  for(let i=0;i\u003cd;i++)for(let j=0;j\u003cd;j++){\n    let x=1,y=0;for(let k=0;k\u003cc.N;k++){const a=digits[k][i]*q+digits[k][j],u=local[k].re[a],v=local[k].im[a];[x,y]=[x*u-y*v,x*v+y*u];}\n    for(let s=0;s\u003c2;s++)for(let t=0;t\u003c2;t++){const k=(s*d+i)*n+t*d+j;\n      if(s===t){rho[0].re[k]=x/2;rho[0].im[k]=y/2;rho[3].re[k]=(1-2*s)*x/2;rho[3].im[k]=(1-2*s)*y/2;}\n      else{rho[1].re[k]=x/2;rho[1].im[k]=y/2;rho[2].re[k]=(1-2*s)*y/2;rho[2].im[k]=-(1-2*s)*x/2;}\n    }\n  }\n  const ds=c.eta.map(e=>labDisplacement(q,e)),base=labZeros(n*n),ops=Array.from({length:4+c.N},()=>({re:labZeros(n*n),im:labZeros(n*n)}));\n  for(let i=0;i\u003cn;i++){const a=i%d,s=Math.floor(i/d);let en=0;for(let j=0;j\u003cc.N;j++){en+=c.omega[j]*digits[j][a];ops[4+j].re[i*n+i]=digits[j][a];}base[i*n+i]=en;ops[0].re[i*n+i]=1;ops[3].re[i*n+i]=1-2*s;ops[1].re[i*n+(1-s)*d+a]=1;ops[2].im[i*n+(1-s)*d+a]=2*s-1;}\n  for(let i=0;i\u003cd;i++)for(let j=0;j\u003cd;j++){let x=c.drive/2;for(let k=0;k\u003cc.N;k++)x*=ds[k][digits[k][i]*q+digits[k][j]];base[i*n+d+j]=base[(d+j)*n+i]=x;}\n  return {n,d,rho,ops,base,retained,pure};\n}\nfunction labTimes(c){const b=[0];for(const s of c.stages)b.push(b.at(-1)+s.duration);const t=Array.from({length:c.samples},(_,i)=>b[3]*i/(c.samples-1)).concat(b).sort((a,b)=>a-b);return t.filter((x,i)=>i===0||x-t[i-1]>1e-12);}\n// Spectral sums use trigonometric recurrence on the uniform interior grid.\n// Boundary intervals are evaluated explicitly, avoiding time-stepping error.\nfunction labCurve(a,o,e,times,n,step){\n  const out=labZeros(times.length),tau=-2*Math.PI;\n  for(let i=0;i\u003cn;i++)for(let j=i;j\u003cn;j++){\n    const k=i*n+j,f=i===j?1:2,x=f*(a.re[k]*o.re[k]+a.im[k]*o.im[k]),y=f*(a.re[k]*o.im[k]-a.im[k]*o.re[k]);\n    if(x===0&&y===0)continue;\n    const w=tau*(e[i]-e[j]),cd=Math.cos(w*step),sd=Math.sin(w*step);\n    let co=Math.cos(w*times[0]),si=Math.sin(w*times[0]);\n    for(let t=0;t\u003ctimes.length;t++){\n      out[t]+=x*co+y*si;\n      if(t+1\u003ctimes.length){\n        if(Math.abs(times[t+1]-times[t]-step)\u003c1e-12){const next=co*cd-si*sd;si=si*cd+co*sd;co=next;}\n        else{co=Math.cos(w*times[t+1]);si=Math.sin(w*times[t+1]);}\n      }\n    }\n  }\n  return out;\n}\nfunction labSelect(rho,b,n){\n  const selected={re:labZeros(n*n),im:labZeros(n*n)};\n  for(let a=0;a\u003c4;a++)for(let k=0;k\u003cn*n;k++){selected.re[k]+=b[a]*rho[a].re[k];selected.im[k]+=b[a]*rho[a].im[k];}\n  return selected;\n}\n\n// Spectra of the same preparation held at one detuning indefinitely.\n// Energies and gaps use MHz. Spin z is real symmetric in this basis.\nfunction labSpectrum(e,rho,z){\n  const n=e.length, energy=Array.from(e);\n  const weight=energy.map((_,i)=>Math.min(1,Math.max(0,rho.re[i*n+i])));\n  const tolerance=1e-10, count=n*(n-1)/2;\n  const gap=labZeros(count), index=new Uint32Array(count);\n  let length=0;\n  for(let i=0;i\u003cn;i++)for(let j=i+1;j\u003cn;j++){\n    const f=e[j]-e[i], k=i*n+j;\n    if(f\u003c=tolerance || z[k]===0)continue; // exclude DC\n    gap[length]=f;\n    index[length++]=k;\n  }\n  const order=Uint32Array.from({length},(_,i)=>i);\n  order.sort((a,b)=>gap[a]-gap[b]);\n\n  // Equal gaps contribute to one complex Fourier amplitude. Counting both\n  // signs gives 2|A|\u00b2 for a positive-frequency line in the real signal.\n  const lines=labZeros(length), strengths=labZeros(length);\n  let m=0,total=0;\n  for(let i=0;i\u003clength;){\n    const f=gap[order[i]];\n    let re=0,im=0;\n    while(i\u003clength && gap[order[i]]-f\u003c=tolerance){\n      const k=index[order[i++]];\n      re+=rho.re[k]*z[k];\n      im+=rho.im[k]*z[k];\n    }\n    const p=2*(re*re+im*im);\n    if(p>0){lines[m]=f;strengths[m++]=p;total+=p;}\n  }\n\n  // Limit record size. Keep ties and never redistribute the omitted tail.\n  const ranked=strengths.slice(0,m).sort();\n  let lost=0,cut=0;\n  while(cut\u003cm && lost+ranked[cut]\u003c=1e-8*total)lost+=ranked[cut++];\n  const frequency=[],power=[];\n  for(let i=0;i\u003cm;i++)if(strengths[i]>=ranked[cut]){\n    frequency.push(lines[i]);\n    power.push(strengths[i]);\n  }\n  return {energy,weight,frequency,power};\n}\n\nfunction labCalculate(c,onProgress,requested,withSpectra=false){\n  const {n,d,ops,base,retained,pure,rho:initial}=labSetup(c);let rho=initial,start=0,previous=null;\n  const t=labTimes(c),r={t,stage:[],sx:[],sy:[],sz:[],occupation:Array.from({length:c.N},()=>[]),spinEntropy:[],pure,distance:{x:[],y:[],z:[]},backflow:{x:0,y:0,z:0},retained:{value:retained,level:retained\u003c.95?'red':retained\u003c.99?'amber':'green'},norm:[],stageEnergy:[]};\n  const b=[1,Math.sin(c.spin.theta)*Math.cos(c.spin.phi),Math.sin(c.spin.theta)*Math.sin(c.spin.phi),Math.cos(c.spin.theta)];let cursor=0;\n  if(withSpectra)r.spectra=[];\n  let preparation;\n  for(let s=0;s\u003c3;s++){\n    const h=base.slice();for(let i=0;i\u003cn;i++)h[i*n+i]+=(i\u003cd?1:-1)*c.stages[s].det/2;\n    const {values:e,vectors:v}=eigen(h,n);\n    let basis=v;\n    if(previous){\n      basis=labZeros(n*n);\n      for(let k=0;k\u003cn;k++)for(let i=0;i\u003cn;i++){const x=previous[k*n+i];for(let j=0;j\u003cn;j++)basis[i*n+j]+=x*v[k*n+j];}\n    }\n    rho=rho.map(a=>({re:labTransform(a.re,basis,n),im:labTransform(a.im,basis,n)}));\n    const ob=ops.map(a=>({re:labTransform(a.re,v,n),im:labTransform(a.im,v,n)}));\n    const energy=rho.map(a=>e.reduce((sum,x,i)=>sum+x*a.re[i*n+i],0)).reduce((sum,x,i)=>sum+x*b[i],0),end=start+c.stages[s].duration;\n    const indices=[];while(cursor\u003ct.length&&(s===2||t[cursor]\u003cend-1e-12))indices.push(cursor++);\n    if(requested!==undefined&&indices.includes(requested)){\n      const re=labZeros(n*n),im=labZeros(n*n);rho.forEach((a,k)=>{const p=labPhase(a,e,t[requested]-start,n);for(let i=0;i\u003cn*n;i++){re[i]+=b[k]*p.re[i];im[i]+=b[k]*p.im[i];}});const vt=labTranspose(v,n);return {re:labTransform(re,vt,n),im:labTransform(im,vt,n),n,d};\n    }\n    if(requested===undefined){\n      const selected=labSelect(rho,b,n);\n      if(withSpectra){\n        const same=c.stages.findIndex(stage=>stage.det===c.stages[s].det);\n        if(same\u003cs)r.spectra.push(r.spectra[same]);\n        else{\n          // Reuse the stage eigensystem, but reset to \u03c1(0) for this comparison.\n          let state=selected;\n          if(s>0){\n            if(!preparation)preparation=labSelect(initial,b,n);\n            state={re:labTransform(preparation.re,v,n),im:labTransform(preparation.im,v,n)};\n          }\n          r.spectra.push(labSpectrum(e,state,ob[3].re));\n        }\n      }\n      const times=indices.map(i=>t[i]-start),step=t.at(-1)/(c.samples-1);\n      const actual=ob.map(o=>labCurve(selected,o,e,times,n,step));\n      const channels=[1,2,3].map(k=>[1,2,3].map(o=>labCurve(rho[k],ob[o],e,times,n,step)));\n      for(let z=0;z\u003cindices.length;z++){\n        r.stage.push(s);r.norm.push(actual[0][z]);r.sx.push(actual[1][z]);r.sy.push(actual[2][z]);r.sz.push(actual[3][z]);r.stageEnergy.push(energy);\n        for(let j=0;j\u003cc.N;j++)r.occupation[j].push(actual[4+j][z]);\n        const p=Math.max(0,Math.min(.5,(1-Math.hypot(actual[1][z],actual[2][z],actual[3][z]))/2));r.spinEntropy.push(p===0?0:-p*Math.log2(p)-(1-p)*Math.log2(1-p));\n        ['x','y','z'].forEach((key,k)=>r.distance[key].push(Math.hypot(...channels[k].map(a=>a[z]))));\n      }\n    }\n    rho=rho.map(a=>labPhase(a,e,c.stages[s].duration,n));previous=v;start=end;if(onProgress)onProgress((s+1)/3);\n  }\n  for(const k of ['x','y','z'])for(let i=1;i\u003ct.length;i++)r.backflow[k]+=Math.max(0,r.distance[k][i]-r.distance[k][i-1]);return r;\n}\nfunction run(config,onProgress){\n  const c=labConfig(config),r=labCalculate(c,onProgress&&(x=>onProgress(x/2)),undefined,true),lower=c.nc-(c.N===3?1:2);\n  const comparable=c.nc>=3&&!c.modes.some(m=>m.type==='fock'&&m.n>lower),low=comparable?labCalculate({...c,nc:lower},onProgress&&(x=>onProgress(.5+x/2))):null;\n  r.flags={};const curves=x=>({...Object.fromEntries(['sx','sy','sz','spinEntropy'].map(k=>[k,x[k]])),...Object.fromEntries(['x','y','z'].map(k=>['distance.'+k,x.distance[k]])),...Object.fromEntries(x.occupation.map((a,j)=>['occupation.'+j,a]))}),other=low&&curves(low);\n  for(const [key,a] of Object.entries(curves(r))){const diff=low?Math.max(...a.map((x,i)=>Math.abs(x-other[key][i])/(key.startsWith('occupation.')?Math.max(1,Math.abs(x)):1))):null;r.flags[key]=low?{diff,level:diff\u003c.01?'green':diff\u003c.05?'amber':'red'}:{diff:null,level:'red',reason:'not checked'};}\n  if(onProgress)onProgress(1);return r;\n}\nfunction negativity(config,sampleIndex){\n  const c=labConfig(config);if(!Number.isInteger(sampleIndex)||sampleIndex\u003c0||sampleIndex>=labTimes(c).length)throw Error('Invalid sample index');\n  const {re,im,n,d}=labCalculate(c,null,sampleIndex),a=labZeros(n*n),b=labZeros(n*n);\n  for(let i=0;i\u003cn;i++)for(let j=i;j\u003cn;j++){const row=Math.floor(j/d)*d+i%d,col=Math.floor(i/d)*d+j%d;a[i*n+j]=re[row*n+col];b[i*n+j]=im[row*n+col];}\n  return Math.max(0,Math.log2(hermitianValues(a,b,n).reduce((sum,x)=>sum+Math.abs(x),0)));\n}\nif (typeof module !== 'undefined') module.exports = {run, negativity};\n\n;\n// Short pure-state matrix product state (MPS) preview. See MPS.md.\n// Worker dependency: explorer/eigen.js. All frequencies are in MHz, t in \u00b5s.\nif (typeof module !== 'undefined' && typeof eigen === 'undefined') {\n  require('node:vm').runInThisContext(require('node:fs').readFileSync(__dirname + '/../explorer/eigen.js', 'utf8'));\n}\n\nfunction runMPS(config, onProgress) {\n  'use strict';\n  const {N, omega, eta, drive, stages, nc = 6, bond = 8, stepsPerPeriod = 48} = config;\n  const integer = (x, min, max) => Number.isInteger(x) && x >= min && x \u003c= max;\n  const vector = x => Array.isArray(x) && x.length === N && x.every(Number.isFinite);\n  if (!integer(N, 1, 5) || !integer(nc, 3, 10) || !integer(bond, 2, 16) ||\n      !integer(stepsPerPeriod, 16, 128) || !vector(omega) || !vector(eta) ||\n      omega.some(w => w \u003c= 0) || !(Number.isFinite(drive) && drive > 0) ||\n      !Array.isArray(stages) || stages.length !== 3 ||\n      stages.some(s => !Number.isFinite(s.det) || !Number.isFinite(s.duration) || s.duration \u003c= 0) ||\n      stages.reduce((a,s) => a + s.duration, 0) * drive > 13.01) {\n    throw new RangeError('Check the MPS limits and use at most 13 drive periods.');\n  }\n  const {spin, modes: initialModes} = config;\n  const vacuum = m => (m?.type === 'fock' && m.n === 0) || (m?.type === 'thermal' && m.nbar === 0)\n                   || (m?.type === 'coherent' && m.abs === 0);\n  if ((spin !== undefined && spin !== 1 && spin?.theta !== 0) ||\n      (initialModes !== undefined && (!Array.isArray(initialModes) ||\n       initialModes.length !== N || !initialModes.every(vacuum)))) {\n    throw new RangeError('The MPS preview requires +z spin and motional vacuum.');\n  }\n  const q = nc + 1;\n  const zeros = n => new Float64Array(n);\n  const complex = n => ({re: zeros(n), im: zeros(n)});\n  const result = {t: [0], sz: [1], stage: [0], maxBond: 1, maxDiscarded: 0, sumDiscarded: 0, steps: 0};\n\n  // In the rephased Fock basis, D is real orthogonal. Exponentiate the\n  // finite (a+a\u2020) to keep it unitary, unlike a cropped infinite D.\n  const x = zeros(q*q);\n  for (let i = 1; i \u003c q; i++) x[(i-1)*q+i] = Math.sqrt(i);\n  const {values, vectors} = eigen(x, q);\n  function displacement(h) {\n    const d = zeros(q*q);\n    for (let i = 0; i \u003c q; i++) for (let j = 0; j \u003c q; j++) {\n      for (let k = 0; k \u003c q; k++) {\n        d[i*q+j] += vectors[i*q+k] * vectors[j*q+k] * Math.cos(h*values[k] + (j-i)*Math.PI/2);\n      }\n    }\n    return d;\n  }\n  const ds = eta.map(displacement);\n\n  // The change of frame diag(I,D\u2020) leaves +z and \u03c3z invariant. Mode j\n  // evolves by R = exp(-2\u03c0i dt \u03c9j nj) for up and D_j R D_j\u2020 for down.\n  function gates(dt, det) {\n    const mag = Math.hypot(det, drive), angle = Math.PI * mag * dt / 2;\n    const c = Math.cos(angle), z = Math.sin(angle)*det/mag, u = Math.sin(angle)*drive/mag;\n    const modes = ds.map((d, j) => {\n      const up = complex(q), down = complex(q*q);\n      for (let k = 0; k \u003c q; k++) {\n        const a = -2*Math.PI*omega[j]*k*dt;\n        up.re[k] = Math.cos(a); up.im[k] = Math.sin(a);\n        for (let m = 0; m \u003c q; m++) for (let n = 0; n \u003c q; n++) {\n          const weight = d[m*q+k] * d[n*q+k];\n          down.re[m*q+n] += weight*up.re[k];\n          down.im[m*q+n] += weight*up.im[k];\n        }\n      }\n      return {up, down};\n    });\n    function spinHalf({re, im}) {\n      const r = re.length / 2;\n      for (let i = 0; i \u003c r; i++) {\n        const a = re[i], b = im[i], e = re[i+r], f = im[i+r];\n        re[i] = c*a + z*b + u*f; im[i] = c*b - z*a - u*e;\n        re[i+r] = c*e - z*f + u*b; im[i+r] = c*f + z*e - u*a;\n      }\n    }\n    return {modes, spinHalf};\n  }\n\n  // B is column major with rows (physical mode, previous bond) and\n  // columns (spin, next bond). Orthogonalize its columns by complex\n  // one-sided Jacobi rotations, B V = U \u03a3. Store V column major too.\n  function split({re, im}, rows, cols) {\n    const v = complex(cols*cols);\n    for (let i = 0; i \u003c cols; i++) v.re[i*cols+i] = 1;\n    function rotate(ar, ai, n, p, k, c, sr, si) {\n      const left = p*n, right = k*n;\n      for (let j = 0; j \u003c n; j++) {\n        const i = left+j, h = right+j;\n        const a = ar[i], b = ai[i], e = ar[h], f = ai[h];\n        ar[i] = c*a - sr*e - si*f; ai[i] = c*b - sr*f + si*e;\n        ar[h] = c*e + sr*a - si*b; ai[h] = c*f + sr*b + si*a;\n      }\n    }\n    for (let sweep = 0; ; sweep++) {\n      let changed = false;\n      for (let p = 0; p \u003c cols; p++) for (let k = p+1; k \u003c cols; k++) {\n        let a = 0, b = 0, zr = 0, zi = 0;\n        for (let j = 0; j \u003c rows; j++) {\n          const i = p*rows+j, h = k*rows+j;\n          a += re[i]*re[i]+im[i]*im[i];\n          b += re[h]*re[h]+im[h]*im[h];\n          zr += re[i]*re[h]+im[i]*im[h];\n          zi += re[i]*im[h]-im[i]*re[h];\n        }\n        const norm2 = zr*zr+zi*zi;\n        if (a \u003c 1e-28 || b \u003c 1e-28 || norm2 \u003c= 1e-26*a*b) continue;\n        const delta = (b-a)/2;\n        const factor = 1/(delta + (delta \u003c 0 ? -1 : 1)*Math.sqrt(delta*delta+norm2));\n        const c = 1/Math.sqrt(1+factor*factor*norm2);\n        const sr = c*factor*zr, si = c*factor*zi;\n        rotate(re, im, rows, p, k, c, sr, si);\n        rotate(v.re, v.im, cols, p, k, c, sr, si);\n        changed = true;\n      }\n      if (!changed) break;\n      if (sweep > 40) throw new Error('MPS singular value decomposition did not converge.');\n    }\n    const weights = zeros(cols);\n    for (let i = 0; i \u003c re.length; i++) weights[Math.floor(i/rows)] += re[i]**2 + im[i]**2;\n    const order = Array.from({length: cols}, (_, i) => i).sort((a,b) => weights[b]-weights[a]);\n    let rank = Math.min(rows, cols, bond);\n    while (rank > 1 && weights[order[rank-1]] \u003c 1e-26) rank--;\n    let kept = 0, lost = 0;\n    for (let i = 0; i \u003c rank; i++) kept += weights[order[i]];\n    for (let i = rank; i \u003c cols; i++) lost += weights[order[i]];\n    if (!(Math.abs(kept + lost - 1) \u003c 1e-8)) throw new Error('MPS normalization failed.');\n    result.maxBond = Math.max(result.maxBond, rank);\n    result.maxDiscarded = Math.max(result.maxDiscarded, lost);\n    result.sumDiscarded += lost;\n    // The outgoing mode is isometric; move \u03a3 V\u2020 to the spin center.\n    const mode = complex(rank*rows), spin = complex(rank*cols);\n    for (let i = 0; i \u003c rank; i++) {\n      const h = order[i], inv = 1/Math.sqrt(weights[h]), s = Math.sqrt(weights[h]/kept);\n      for (let j = 0; j \u003c rows; j++) {\n        mode.re[i*rows+j] = re[h*rows+j]*inv; mode.im[i*rows+j] = im[h*rows+j]*inv;\n      }\n      for (let j = 0; j \u003c cols; j++) {\n        spin.re[i*cols+j] = v.re[h*cols+j]*s; spin.im[i*cols+j] = -v.im[h*cols+j]*s;\n      }\n    }\n    return {mode, spin, rank};\n  }\n\n  // Contract spin [l,2,b] and canonical mode [b,q,r], apply the\n  // conditional rotation and exchange sites. This routine works both\n  // ways because each mode's first index always faces the moving spin.\n  function cross(spin, mode, l, {up, down}) {\n    const b = spin.re.length/(2*l), r = mode.re.length/(b*q);\n    const rows = l*q, out = complex(rows*2*r);\n    const tmp = complex(q);\n    for (let s = 0; s \u003c 2; s++) for (let i = 0; i \u003c l; i++) for (let j = 0; j \u003c r; j++) {\n      for (let n = 0; n \u003c q; n++) {\n        let real = 0, imag = 0;\n        for (let k = 0; k \u003c b; k++) {\n          const a = (2*i+s)*b+k, h = (k*q+n)*r+j;\n          real += spin.re[a]*mode.re[h] - spin.im[a]*mode.im[h];\n          imag += spin.re[a]*mode.im[h] + spin.im[a]*mode.re[h];\n        }\n        tmp.re[n] = real; tmp.im[n] = imag;\n      }\n      for (let m = 0; m \u003c q; m++) {\n        const index = (s*r+j)*rows+m*l+i;\n        if (s === 0) {\n          out.re[index] = up.re[m]*tmp.re[m]-up.im[m]*tmp.im[m];\n          out.im[index] = up.re[m]*tmp.im[m]+up.im[m]*tmp.re[m];\n        } else {\n          let real = 0, imag = 0;\n          for (let n = 0; n \u003c q; n++) {\n            real += down.re[m*q+n]*tmp.re[n] - down.im[m*q+n]*tmp.im[n];\n            imag += down.re[m*q+n]*tmp.im[n] + down.im[m*q+n]*tmp.re[n];\n          }\n          out.re[index] = real; out.im[index] = imag;\n        }\n      }\n    }\n    return split(out, rows, 2*r);\n  }\n\n  // Start in |+z,0,...,0>. Strang split between the spin term and\n  // commuting controlled mode terms. Reverse the sweep every step.\n  let center = complex(2); center.re[0] = 1;\n  const modes = omega.map(() => {const a = complex(q); a.re[0] = 1; return a;});\n  const counts = stages.map(s => Math.max(1, Math.ceil(s.duration * drive * stepsPerPeriod - 1e-12)));\n  const total = counts.reduce((x,y) => x+y, 0);\n  let start = 0;\n  if (onProgress) onProgress(0);\n  stages.forEach(({det, duration}, stage) => {\n    const steps = counts[stage], unit = gates(duration / steps, det);\n    for (let step = 1; step \u003c= steps; step++) {\n      unit.spinHalf(center);\n      let rank = 1;\n      for (let i = 0; i \u003c N; i++) {\n        const j = result.steps % 2 === 0 ? i : N-1-i;\n        const next = cross(center, modes[j], rank, unit.modes[j]);\n        modes[j] = next.mode; center = next.spin; rank = next.rank;\n      }\n      // Turn around: [rank,spin,1] -> [1,spin,rank].\n      const reversed = complex(2*rank);\n      for (let i = 0; i \u003c rank; i++) for (let s = 0; s \u003c 2; s++) {\n        reversed.re[s*rank+i] = center.re[2*i+s];\n        reversed.im[s*rank+i] = center.im[2*i+s];\n      }\n      center = reversed;\n      unit.spinHalf(center);\n      let sz = 0;\n      for (let i = 0; i \u003c 2*rank; i++) sz += (i \u003c rank ? 1 : -1)*(center.re[i]**2 + center.im[i]**2);\n      result.t.push(start + duration*(step/steps));\n      result.stage.push(step === steps && stage \u003c 2 ? stage+1 : stage);\n      result.sz.push(sz);\n      result.steps++;\n      if (onProgress && (result.steps % 4 === 0 || result.steps === total)) onProgress(result.steps / total);\n    }\n    start += duration;\n  });\n  return result;\n}\n\nif (typeof module !== 'undefined') module.exports = {runMPS};\n\n;\n// This adapter only routes messages; all numerical work belongs to the engine.\nlet activeConfig = null;\nself.onmessage = async function (event) {\n  const {type, config, sampleIndex} = event.data;\n  try {\n    if (type === 'mps') {\n      const result = runMPS(config, fraction => self.postMessage({type:'progress', fraction}));\n      self.postMessage({type:'mps-result', result});\n    } else if (type === 'run') {\n      activeConfig = config;\n      const result = await run(config, fraction => self.postMessage({type:'progress', fraction}));\n      self.postMessage({type:'result', result});\n    } else if (type === 'negativity') {\n      if (!activeConfig) throw new Error('Run first.');\n      const value = await negativity(activeConfig, sampleIndex);\n      self.postMessage({type:'negativity', value, sampleIndex});\n    } else throw new Error('Unknown worker request.');\n  } catch (error) {\n    self.postMessage({type:'error', message:String(error.message || error)});\n  }\n};\n","axial":[{"N":1,"drive":0.73,"omega":[0.724],"eta":[0.54],"positions":[0.0],"vectors":[[1.0]]},{"N":2,"drive":0.95,"omega":[0.707,1.2245599209511961],"eta":[0.38183766184073564,0.29013388159235637],"positions":[-0.6299605249474366,0.6299605249474366],"vectors":[[0.7071067811865475,0.7071067811865475],[0.7071067811865475,-0.7071067811865475]]},{"N":3,"drive":1.28,"omega":[0.707,1.2245599209511961,1.7026814734412306],"eta":[0.31176914536239797,0.29013388159235637,0.14205650849031456],"positions":[-1.077217345015942,0.0,1.077217345015942],"vectors":[[0.577350269189626,0.5773502691896256,0.577350269189626],[0.7071067811865475,0.0,-0.7071067811865477],[0.40824829046386296,-0.8164965809277261,0.4082482904638628]]},{"N":4,"drive":1.37,"omega":[0.7079999999999994,1.226291971758839,1.7065498560049672,2.1600789058742187],"eta":[0.26999999999999996,0.27663055115615964,0.17390853751384344,0.06591494220213828],"positions":[-1.4368019919241755,-0.4543792806856709,0.4543792806856709,1.4368019919241755],"vectors":[[0.49999999999999994,0.5000000000000002,0.5,0.5000000000000004],[0.674196814221216,0.21321035550358153,-0.213210355503581,-0.674196814221216],[0.5000000000000001,-0.5000000000000002,-0.5000000000000003,0.5000000000000002],[0.2132103555035812,-0.6741968142212161,0.6741968142212159,-0.2132103555035812]]},{"N":5,"drive":1.58,"omega":[0.709000000000001,1.2280240226397632,1.7101009671289167,2.1658938509645336,2.6026034364619366],"eta":[0.2414953415699776,0.26240760778600103,0.1869427174925901,0.09319938443335742,0.029464257873690353],"positions":[-1.742903211873935,-0.8221007565680857,0.0,0.8221007565680857,1.742903211873935],"vectors":[[0.44721359549995765,0.447213595499958,0.4472135954999578,0.4472135954999576,0.4472135954999578],[0.639533025140128,0.3016579350110258,0.0,-0.3016579350110258,-0.6395330251401279],[0.5376535891576634,-0.2805161875987377,-0.5142748031178519,-0.2805161875987374,0.5376535891576629],[0.3016579350110256,-0.6395330251401277,0.0,0.639533025140128,-0.30165793501102617],[0.1045400309253953,-0.47043667851802357,0.7317932951852559,-0.4704366785180229,0.10454003092539524]]}],"mpsVersion":"sha256:446afa6e09d67b6d754129f7b330b8f79d78047e4f5db61576799c43fb16051c","presets":[{"N":1,"nc":20,"drive":0.73,"det":0,"omega":[0.724],"eta":[0.54],"nbar":[0.8],"cycles":13,"steps":261,"spin":1},{"N":2,"nc":20,"drive":0.95,"det":0,"omega":[0.707,1.2245599209511961],"eta":[0.38183766184073564,0.29013388159235637],"nbar":[0.3,1.0],"cycles":13,"steps":261,"spin":1},{"N":3,"nc":6,"drive":1.28,"det":0,"omega":[0.707,1.2245599209511961,1.7026814734412306],"eta":[0.31176914536239797,0.29013388159235637,0.14205650849031456],"nbar":[0.6,1.1,0.9],"cycles":13,"steps":261,"spin":1}],"engineVersion":"sha256:988c2544a10b43843159c3aa233c3486e67af98b26959724795255d1eab72f51","stub":false}</script>
+<script>'use strict';
+// SVG views are computed from the current configuration or a completed result.
+// All data remain in the document, including the accessible line tables.
+function setupViews({$, bundle, svgNode, number, fmt, stageColors}) {
+
+  function html(tag, text) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function table(parent, caption, headings, rows) {
+    const el = html('table'), tr = html('tr');
+    el.append(html('caption', caption));
+    for (const name of headings) {
+      const cell = html('th', name); cell.scope = 'col'; tr.append(cell);
+    }
+    const head = html('thead'); head.append(tr); el.append(head);
+    const body = html('tbody');
+    for (const row of rows) {
+      const line = html('tr');
+      for (const value of row) line.append(html('td', value));
+      body.append(line);
+    }
+    el.append(body); parent.append(el);
+  }
+  table($('mode-table'), 'Axial modes of the equal-mass chain, addressed at one end',
+    ['Ions','Drive Ω (MHz)','Mode j','νⱼ (MHz)','ηⱼ'],
+    bundle.axial.flatMap(p => p.omega.map((w,j) => [p.N,p.drive,j+1,w.toFixed(5),p.eta[j].toFixed(5)])));
+  const text = (x,y,label,attrs={}) => svgNode('text',{x,y,'text-anchor':'middle',...attrs},label);
+  const line = (x1,y1,x2,y2,stroke,attrs={}) => svgNode('line',{x1,y1,x2,y2,stroke,...attrs});
+  const signed = d => (d > 0 ? '+' : d < 0 ? '−' : '') + String(+Math.abs(d).toPrecision(8));
+
+  function chain(prefix, N) {
+    const p = bundle.axial[N-1], select = $(prefix+'axial');
+    select.replaceChildren();
+    p.omega.forEach((v,j) => {
+      const option = html('option', (j+1)+' · '+v.toFixed(3)+' MHz');
+      option.value = String(j); select.append(option);
+    });
+    select.value = '0';
+    select.onchange = () => {
+      const j = Number(select.value), b = p.vectors[j], peak = Math.max(...b.map(Math.abs));
+      const target = $(prefix+'chain'), w = Math.max(280, target.getBoundingClientRect().width);
+      const h = 162, cx = w/2, cy = 84;
+      const describe = N === 1 ? 'One ion moves along the trap axis.' : j === 0 ?
+        'All ions move together.' : j === 1 ? 'The ends move in opposite directions.' : 'Arrows show relative motion along the trap.';
+      const location = N === 1 ? 'One addressed magnesium-25 ion.' : N === 2 ?
+        'Magnesium-25 at left carries the spin. Magnesium-26 is at right.' :
+        'Magnesium-25 at left carries the spin. The other '+(N-1)+' ions are magnesium-26.';
+      const svg = svgNode('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':
+        location+' Mode '+(j+1)+'. '+describe+' Relative amplitudes from left to right, '+b.map(x=>x.toFixed(3)).join(', ')+'.'});
+      // Preserve Coulomb equilibrium spacing within each chain.
+      const scale = Math.min(115, (w-92)/(2*p.positions[N-1] || 1));
+      const points = p.positions.map(x => cx + x*scale);
+      const r = Math.min(16, .247*(N===1?90:points[1]-points[0]), w/24);
+      const start = points[0];
+      for (let k=-Math.floor((w/2-5)/12); k<=Math.floor((w/2-5)/12); k++) {
+        const x = cx+k*12;
+        svg.append(line(x,cy-3,x,cy+(k%5?3:7),'#52808c',{'stroke-width':.8}));
+      }
+      svg.append(line(4,cy,w-4,cy,'#98c2cd',{'stroke-dasharray':'3 4'}));
+      // Crossed laser beams, drawn with layered strokes so the single-file
+      // page needs no external images or CSS resources.
+      for (const sign of [-1,1]) {
+        for (const [size,alpha] of [[17,.045],[9,.10],[4,.20],[1.5,.9]]) {
+          svg.append(line(start+sign*39,19,start-sign*24,124,'#ffb964',{'stroke-width':size,opacity:alpha}));
+        }
+      }
+      svg.append(text(start,12,'Laser drive',{fill:'#ffcf90','font-size':12}));
+      if (N>1) svg.append(text((points[1]+points[N-1])/2,45,'²⁶Mg⁺',{fill:'#ceefff','font-size':15}));
+      for (const [i,x] of points.entries()) {
+        const color = i ? '#79cfe3' : '#ffba6b';
+        const circle = (radius,fill,opacity=1,other={}) =>
+          svg.append(svgNode('circle',{cx:x,cy,r:radius,fill,opacity,...other}));
+        for(let k=9;k>0;k--) circle(r*(1+.22*k),color,.021*(10-k));
+        if (i===0) circle(r*1.6,'none',.7,{stroke:color,'stroke-width':1});
+        circle(r,i?'#2899bb':'#e48836');
+        for(let k=10;k>0;k--) circle(r*k/11,color,.35,{cx:x-r*(10-k)/40,cy:cy-r*(10-k)/40});
+        circle(.64*r,'#fff',.50,{cx:x-r*.15,cy:cy-r*.15});
+        circle(.27*r,'#fff',.98,{cx:x-r*.27,cy:cy-r*.27});
+        const dx = (b[i]/peak)*Math.min(38,(N===1?70:points[1]-points[0])*.65);
+        if (Math.abs(dx)<.1) {
+          svg.append(svgNode('circle',{cx:x,cy:125,r:2.5,fill:color}));
+        } else {
+          const s = Math.sign(dx), end = x+dx/2;
+          svg.append(line(x-dx/2,125,end,125,color,{'stroke-width':2}),
+            svgNode('path',{d:'M'+(end-5*s)+' 121 L'+end+' 125 L'+(end-5*s)+' 129',fill:'none',stroke:color,'stroke-width':2}));
+        }
+      }
+      svg.append(text(Math.max(51,start),153,'²⁵Mg⁺ · spin',{fill:'#ffcf90','font-size':14}));
+      if(N>1) svg.append(text(w-4,153,'Trap axis →',{fill:'#c6e4ec','text-anchor':'end','font-size':12}));
+      target.replaceChildren(svg);
+      $(prefix+'motion').textContent = describe+'  η'+String(j+1).replace(/[1-5]/g,v=>'₁₂₃₄₅'[v-1])+' = '+p.eta[j].toFixed(3);
+    };
+    select.onchange();
+  }
+  const compact = v => String(Number(v.toPrecision(4))).replace('-','−');
+  function signal(prefix, r, c, reset) {
+    const target = $(prefix+'trace'), width = target.getBoundingClientRect().width;
+    if (!width) return;
+    const final = r.t.at(-1), left = 35, right = width-15;
+    const x = t => left+(right-left)*t/final, y = z => 96-63*z;
+    const svg = svgNode('svg',{viewBox:'0 0 '+width+' 207',role:'img','aria-label':
+      c.N+' ions. Spin z from '+fmt(Math.min(...r.sz))+' to '+fmt(Math.max(...r.sz))+' over '+fmt(final)+' microseconds. Use the slider for exact samples.'});
+    let start = 0;
+    c.stages.forEach(({det,duration},i) => {
+      const x0=x(start), x1=x(start+duration), span=x1-x0;
+      svg.append(svgNode('rect',{x:x0,y:24,width:span,height:144,fill:stageColors[i],opacity:.045}));
+      if (i>0) svg.append(line(x0,24,x0,168,'#6c7d80',{'stroke-dasharray':'4 4'}));
+      const label = signed(det)+' MHz';
+      if(span>14) {
+        const heading = text((x0+x1)/2,15,span > label.length*7.7 ? label : String(i+1));
+        heading.style.fill=stageColors[i]; svg.append(heading);
+      }
+      start+=duration;
+    });
+    for (const z of [-1,0,1]) svg.append(line(left,y(z),right,y(z),z?'#cddbdc':'#9db0b1'),
+      text(left-7,y(z)+4,z===1?'+1':String(z),{'text-anchor':'end'}));
+    const nTicks = width<340 ? 2:4;
+    for(let i=0;i<=nTicks;i++) svg.append(text(x(final*i/nTicks),183,compact(final*i/nTicks),{'text-anchor':i===nTicks?'end':i===0?'start':'middle'}));
+    svg.append(text((right+left)/2,203,'Time (µs)'),
+      svgNode('path',{d:r.t.map((t,i)=>(i?'L':'M')+x(t).toFixed(2)+' '+y(r.sz[i]).toFixed(2)).join(' '),
+        stroke:'#075e61',fill:'none','stroke-width':2,'stroke-linejoin':'round'}));
+    const stem=line(0,24,0,168,'#984516'),marker=svgNode('circle',{r:4.5,fill:'#984516',stroke:'white','stroke-width':1.5});
+    svg.append(stem,marker); target.replaceChildren(svg);
+    const probe = $(prefix+'sample');
+    $(prefix+'probe').hidden = false; probe.max = r.t.length-1;
+    if (reset) probe.value = 0;
+    probe.oninput = () => {
+      const i=+probe.value, pos=x(r.t[i]);
+      marker.setAttribute('cx',pos); marker.setAttribute('cy',y(r.sz[i]));
+      stem.setAttribute('x1',pos); stem.setAttribute('x2',pos);
+      const value = 'Stage '+(r.stage[i]+1)+' · '+fmt(r.t[i])+' µs · ⟨σz⟩ '+fmt(r.sz[i]);
+      $(prefix+'readout').textContent=value; probe.setAttribute('aria-valuetext',value);
+    };
+    svg.onclick = ev => {
+      const t=(ev.clientX-svg.getBoundingClientRect().left-left)/(right-left)*final;
+      probe.value = r.t.reduce((best,v,i)=>Math.abs(t-v)<Math.abs(t-r.t[best]) ? i : best,0);
+      probe.oninput();
+    };
+    probe.oninput();
+  }
+  function density(r, c, energy) {
+    const host = $(energy?'energies':'gaps'), width = host.getBoundingClientRect().width;
+    if (!width) return;
+    const bins = number('bins'), full = $('extent').value==='all';
+    const rows = r.spectra.map((s,i) => {
+      const a=energy?s.energy:s.frequency, w=energy?s.weight:s.power;
+      const total=w.reduce((x,y)=>x+y,0);
+      let top=0, stop=0, mass=0;
+      for(let j=0;j<w.length;j++){
+        if(w[j]>w[top]) top=j;
+        if(mass<.999*total || full) stop=j;
+        mass+=w[j];
+      }
+      return {a,w,top,det:c.stages[i].det,limit:a[stop]||0};
+    });
+    const low=energy?Math.min(0,...rows.map(v=>v.a[0])):0;
+    const high=Math.max(...rows.map(v=>v.limit),low+.01);
+    const dx=(high-low)/bins;
+    let peak=0;
+    for(const row of rows){
+      const h=row.values=new Float64Array(bins);
+      row.a.forEach((v,i)=>{
+        if(v<=high) h[Math.min(bins-1,Math.floor((v-low)/dx))]+=row.w[i]/dx;
+      });
+      peak=Math.max(peak,...h);
+    }
+    host.replaceChildren();
+    const scale=peak||1, left=53, right=width-5, step=(right-left)/bins;
+    for(const [i,row] of rows.entries()){
+      const wrap=html('div'), head=html('div');
+      wrap.className='density'; wrap.style.setProperty('--stage',stageColors[i]); head.className='row';
+      const label='Δ = '+signed(row.det)+' MHz';
+      const top=row.w[row.top]>0 ? 'Top line '+compact(row.a[row.top])+' MHz' : 'No oscillating lines';
+      head.append(html('strong',label),html('span',top));
+      const svg=svgNode('svg',{viewBox:'0 0 '+width+' 114',role:'img','aria-label':label+'. '+top+
+        '. '+(energy?'Probability':'Spin power')+' per MHz, bin width '+fmt(dx)+' MHz.'});
+      for (const f of [0,.5,1]) {
+        const yy=84-74*f;
+        svg.append(line(left,yy,right,yy,'#cfdbdc'),text(left-6,yy+4,compact(scale*f),{'text-anchor':'end'}));
+      }
+      row.values.forEach((v,k)=>{
+        if(!v)return;
+        const h=74*v/scale;
+        const bar=svgNode('rect',{x:left+k*step,y:84-h,width:step*.93,height:h,fill:stageColors[i]});
+        bar.append(svgNode('title',{},fmt(low+dx*k)+' to '+fmt(low+dx*(k+1))+' MHz · '+fmt(v)+' per MHz'));
+        svg.append(bar);
+      });
+      const count = width<340? 2:4;
+      for(let k=0;k<=count;k++)svg.append(text(left+(right-left)*k/count,104,compact(low+(high-low)*k/count),
+        {'text-anchor':k===0?'start':k===count?'end':'middle'}));
+      wrap.append(head,svg);host.append(wrap);
+    }
+    host.append(html('p',(energy?'Energy / h (MHz) · Probability':'Frequency (MHz) · Power')+' per MHz · Bin width '+fmt(dx)+' MHz'));
+  }
+  function spectra(r,c,reset) {
+    $('spectral-results').hidden=false;
+    const dets = c.stages.map(s=>s.det);
+    $('spectral-status').textContent = c.N+' '+(c.N===1?'ion':'ions')+' · '+dets.map(signed).join(' / ')+' MHz · '+
+      (new Set(dets).size===3?'Scales match across detunings for each quantity.':'Equal detunings give identical spectra.');
+    density(r,c,true); density(r,c,false);
+    if(!reset)return;
+    $('peak-table').replaceChildren();
+    for(const [i,s] of r.spectra.entries()){
+      const strongest=w=>w.reduce((a,v,k)=>{
+        if(v>0&&(a.length<5||v>w[a[4]])){a.push(k);a.sort((x,y)=>w[y]-w[x]);a.length=Math.min(5,a.length);}
+        return a;
+      },[]);
+      const ei=strongest(s.weight), fi=strongest(s.power);
+      const val=(a,j)=>j===undefined?'—':a[j].toPrecision(5);
+      const rows=Array.from({length:Math.max(ei.length,fi.length)},(_,k)=>[val(s.energy,ei[k]),val(s.weight,ei[k]),val(s.frequency,fi[k]),val(s.power,fi[k])]);
+      table($('peak-table'),'Δ = '+signed(dets[i])+' MHz · Ranked independently by weight',
+        ['E/h (MHz)','Probability','f (MHz)','Power'],rows);
+    }
+  }
+  return {chain, signal, spectra};
+}
+
+;
+'use strict';
+// The MPS experiment has its own lifecycle, independent of the dense run.
+function setupMPS({$, views, number, numeric, bundle, fmt, example, createWorker, save}) {
+
+  let job = null, last = null;
+  const status = message => { $('mps-status').textContent = message; };
+  const dets = () => example.map((_,i)=>number('mps-det-'+i));
+  const setup = () => {
+    const N=number('mps-n'), p=bundle.axial[N-1];
+    views.chain('mps-',N);
+    $('mps-setup').textContent='Drive '+p.drive+' MHz · '+fmt(number('periods')/p.drive)+' µs total.';
+  };
+  example.forEach((v,i)=>$('mps-detunings').append(numeric('mps-det-'+i,'Stage '+(i+1),v)));
+  setup();
+  $('mps-n').onchange = setup;
+  $('periods').oninput = setup;
+  const changed = () => {
+    if(last && !job)status('Settings changed. The trace and record still refer to the last run.');
+  };
+  $('mps-form').oninput = changed;
+  $('copy').onclick = () => {
+    example.forEach((_,i)=>{ $('mps-det-'+i).value=$('det-'+i).value; });
+    changed();
+  };
+  function finish(msg) {
+    if(job) job.terminate();
+    job=null;
+    $('mps-run').disabled=false;
+    $('mps-stop').disabled=true;
+    $('mps-save').disabled=!last;
+    status(msg);
+  }
+  function comparison(c,r) {
+    if(!last || c.N!==last.config.N || JSON.stringify(c.stages)!==JSON.stringify(last.config.stages))return '';
+    let diff=0, count=0, idx=0;
+    const prev=last.result;
+    r.t.forEach((t,i)=>{
+      while(idx<prev.t.length && prev.t[idx]<t-1e-10)idx++;
+      if(idx<prev.t.length && Math.abs(prev.t[idx]-t)<1e-10){
+        diff=Math.max(diff,Math.abs(prev.sz[idx]-r.sz[i]));count++;
+      }
+    });
+    const old=last.config;
+    return 'Largest change from the previous run (cutoff '+old.nc+', bond '+old.bond+', '+old.stepsPerPeriod+
+      ' steps/period) is '+fmt(diff)+' across '+count+' shared times.';
+  }
+  $('mps-form').onsubmit = event => {
+    event.preventDefault();
+    if (job || !$('mps-form').reportValidity())return;
+    const N=number('mps-n'), {drive,omega,eta}=bundle.axial[N-1];
+    const c={N,drive,omega,eta,stages:dets().map(det=>({det,duration:number('periods')/(3*drive)})),
+      spin:{theta:0,phi:0},modes:omega.map(()=>({type:'fock',n:0})),
+      nc:number('mps-nc'),bond:number('bond'),stepsPerPeriod:number('steps')};
+    $('mps-progress').value=0;
+    $('mps-run').disabled=true; $('mps-stop').disabled=false; $('mps-save').disabled=true;
+    status('Calculating the spin trace…');
+    try {
+      const current=job=createWorker();
+      current.onerror=e=>{if(job===current) finish('Error — '+e.message);};
+      current.onmessage=({data})=>{
+        if(job!==current)return;
+        if(data.type==='progress') $('mps-progress').value=data.fraction;
+        if(data.type==='error') finish('Error — '+data.message);
+        if(data.type!=='mps-result')return;
+        const r=data.result;
+        $('mps-diff').textContent=comparison(c,r);
+        last={method:'pure-state-mps',engineVersion:bundle.mpsVersion,config:c,result:r};
+        views.signal('mps-',r,c,true);
+        $('mps-diagnostics').textContent=N+' ion'+(N===1?'':'s')+' · '+r.steps+' steps · Cutoff '+c.nc+
+          ' · Peak bond '+r.maxBond+' of '+c.bond+'. Discarded weight per split reached '+fmt(r.maxDiscarded)+
+          ', with a sum of '+fmt(r.sumDiscarded)+'.';
+        finish('MPS run complete.');
+        if(number('mps-n')!==N || number('mps-nc')!==c.nc || number('bond')!==c.bond ||
+          number('steps')!==c.stepsPerPeriod || dets().some((d,i)=>d!==c.stages[i].det) ||
+          number('periods')/(3*drive)!==c.stages[0].duration)changed();
+      };
+      current.postMessage({type:'mps',config:c});
+    } catch (e) {finish('Error — '+e.message);}
+  };
+  $('mps-stop').onclick=()=>finish('Stopped.'+(last?' Previous trace retained.':''));
+  $('mps-save').onclick=()=>{if(last)save('spin-phonon-mps.json',last);};
+  new ResizeObserver(()=>{
+    $('mps-axial').onchange();
+    if(last) views.signal('mps-',last.result,last.config,false);
+  }).observe($('mps-trace'));
+}
+
+;
+(() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const bundle = JSON.parse($('bundle').textContent);
   const defaults = [16, 10, 6], maxima = [20, 20, 6];
+  const example = [0,.7,-.7];
+  const stageColors = ['#08665f','#a5441a','#5b51a4'];
   const colors = ['#155f9c', '#9d367c', '#3c7422'];
   let worker = null, result = null, runConfig = null;
   const fmt = x => Number(x).toPrecision(4);
@@ -67,25 +698,32 @@
     Object.assign(input, {id, type:'number', value, step, required:true});
     if (min !== undefined) input.min = min;
     if (max !== undefined) input.max = max;
+    const stage = id.match(/^(?:det|duration)-(\d)$/);
+    if (stage) input.setAttribute('aria-label', 'Stage '+(+stage[1]+1)+' '+label);
+    if (id.startsWith('mps-det-')) input.setAttribute('aria-label', 'MPS '+label+' detuning (MHz)');
     wrap.append(input); return wrap;
   }
   for (let i = 0; i < 3; i++) {
     const div = document.createElement('div'); div.className = 'stage';
+    div.style.setProperty('--stage', stageColors[i]);
     const heading = document.createElement('h3'); heading.textContent = `Stage ${i + 1}`;
-    div.append(heading, numeric(`det-${i}`, 'Detuning (MHz)', 0), numeric(`duration-${i}`, 'Duration (µs)', (13 / (3 * bundle.presets[0].drive)).toFixed(4), 0.000001));
+    div.append(heading, numeric(`det-${i}`, 'Δ (MHz)', example[i]), numeric(`duration-${i}`, 'Duration (µs)', (13 / (3 * bundle.presets[0].drive)).toFixed(4), 0.000001));
     $('stages').append(div);
   }
   function modeFields(j, type, nbar) {
     const target = $(`mode-fields-${j}`); target.replaceChildren();
     if (type === 'thermal') target.append(numeric(`nbar-${j}`, 'Mean occupation', nbar, 0));
-    if (type === 'fock') target.append(numeric(`fock-${j}`, 'Fock n', 0, 0, number('cutoff') - 1, '1'));
+    if (type === 'fock') target.append(numeric(`fock-${j}`, 'Fock n', 0, 0, number('cutoff'), '1'));
     if (type === 'coherent') target.append(numeric(`abs-${j}`, 'Amplitude |α|', 0, 0), numeric(`arg-${j}`, 'Phase arg α (rad)', 0));
   }
   function preset() {
     const N = number('ions'), p = bundle.presets[N - 1];
     for (let i = 0; i < 3; i++) $(`duration-${i}`).value = (13 / (3 * p.drive)).toFixed(4);
     Object.assign($('cutoff'), {value:defaults[N - 1], min:defaults[N - 1], max:maxima[N - 1]});
-    $('preset-details').textContent = `Preset: drive ${p.drive}; ω (MHz) [${p.omega.join(', ')}]; η [${p.eta.join(', ')}]. Default cutoff ${defaults[N - 1]}, maximum ${maxima[N - 1]}.`;
+    $('preset-details').textContent = 'Drive Ω = '+p.drive+' MHz · '+N+' axial mode'+(N===1?'':'s')+
+      (N===3?' · Three ions take about a minute or longer.':'');
+    views.chain('',N);
+    totalTime();
     $('modes').replaceChildren();
     for (let j = 0; j < N; j++) {
       const box = document.createElement('div'); box.className = 'mode';
@@ -115,6 +753,14 @@
   function chosenSpin() {
     $('spin-state').textContent = `Chosen initial spin: θ = ${$('theta').value}, φ = ${$('phi').value} rad${number('theta') === Math.PI ? ' (DOWN)' : number('theta') === 0 ? ' (UP)' : ''}.`;
   }
+  function totalTime() {
+    const t = example.reduce((sum,_,i)=>sum+number('duration-'+i),0);
+    $('duration').textContent = fmt(t)+' µs total';
+  }
+  function changed() {
+    totalTime();
+    $('pending').hidden = !runConfig || JSON.stringify(config())===JSON.stringify(runConfig);
+  }
   function busy(value) {
     $('run').disabled = value; $('stop').disabled = !value;
     $('download').disabled = value || !result;
@@ -122,7 +768,10 @@
     $('neg-time').disabled = value || !result || !worker;
   }
   function terminate() { if (worker) worker.terminate(); worker = null; }
-  function error(message) { terminate(); busy(false); $('status').textContent = `Error: ${message}`; }
+  function error(message) {
+    terminate(); busy(false); $('status').textContent = `Error: ${message}`;
+    if (!result) { $('trace').replaceChildren(); $('spectral-status').textContent='Run again to calculate the spectra.'; }
+  }
   function createWorker() {
     const url = URL.createObjectURL(new Blob([bundle.worker], {type:'text/javascript'}));
     try { return new Worker(url); } finally { URL.revokeObjectURL(url); }
@@ -134,6 +783,7 @@
     if (text !== undefined) el.textContent = text;
     return el;
   }
+  const views = setupViews({$,bundle,svgNode,number,fmt,stageColors});
   function niceStep(span) {
     const raw = span / 4, power = 10 ** Math.floor(Math.log10(raw || 1));
     return [1, 2, 2.5, 5, 10].find(v => v * power >= raw) * power;
@@ -166,7 +816,8 @@
     }
     let boundary = 0;
     runConfig.stages.forEach((stage, i) => {
-      svg.append(svgNode('text', {x:x(boundary + stage.duration / 2), y:13, 'text-anchor':'middle', 'font-size':11}, `Stage ${i + 1}`));
+      const span=x(stage.duration)-x(0);
+      if (span>14) svg.append(svgNode('text', {x:x(boundary + stage.duration / 2), y:13, 'text-anchor':'middle', 'font-size':11}, span>56?'Stage '+(i+1):String(i+1)));
       boundary += stage.duration;
       if (i < 2) svg.append(svgNode('line', {class:'stage-boundary', x1:x(boundary), x2:x(boundary), y1:19, y2:166, stroke:'#526570', 'stroke-dasharray':'4 3'}));
     });
@@ -176,7 +827,7 @@
         if (!Number.isFinite(v)) {pen = false; return;}
         points.push(`${pen ? 'L' : 'M'}${x(result.t[j]).toFixed(2)},${y(v).toFixed(2)}`); pen = true;
       });
-      svg.append(svgNode('path', {d:points.join(' '), fill:'none', stroke:colors[i], 'stroke-width':1.8}));
+      svg.append(svgNode('path', {d:points.join(' '), fill:'none', stroke:colors[i], 'stroke-width':1.8, 'stroke-dasharray':['none','7 3','2 3'][i]}));
     });
     svg.append(svgNode('text', {x:(48 + right) / 2, y:205, 'text-anchor':'middle', 'font-size':12}, 'Time (µs)'));
     $(id).replaceChildren(svg);
@@ -187,15 +838,22 @@
       const flag = result.flags[curve.key];
       const checked = runConfig.nc >= 3 && flag && Number.isFinite(flag.diff) && ['green','amber','red'].includes(flag.level);
       const span = document.createElement('span'); span.className = `flag ${checked ? flag.level : 'red'}`;
-      span.textContent = `${curve.label}: ${checked ? `${flag.level}, cutoff change ${fmt(flag.diff)}` : 'red, not checked'}`;
+      const pattern = curves.length===1 ? '' : [' solid',' dashed',' dotted'][i];
+      span.textContent = `${curve.label}${pattern}: ${checked ? `${flag.level}, cutoff change ${fmt(flag.diff)}` : 'red, not checked'}`;
       span.style.borderLeft = `5px solid ${colors[i]}`; $(id).append(span);
     });
   }
   function draw(resize = false) {
+    views.signal('', result, runConfig, !resize);
+    if (result.spectra) views.spectra(result,runConfig,!resize);
+    const check = result.flags.sz;
+    $('trace-check').textContent = runConfig.N+' ion'+(runConfig.N===1?'':'s')+' · '+
+      (check.diff===null?'Cutoff change unchecked':'Maximum spin-z change with cutoff '+fmt(check.diff)+' ('+check.level+')');
+    $('trace-check').className=check.level==='green'?'':check.level;
     const windowText = `${fmt(result.t[0])}–${fmt(result.t[result.t.length - 1])} µs`;
     $('window').textContent = `Common time window: ${windowText}; ${result.t.length} sampled times.`;
     const modes = runConfig.modes.map((m, j) => `mode ${j + 1}: ${m.type === 'thermal' ? `thermal, mean occupation ${fmt(m.nbar)}` : m.type === 'fock' ? `Fock state ${m.n}` : `coherent, amplitude ${fmt(m.abs)}, phase ${fmt(m.arg)} rad`}`).join('; ');
-    $('run-state').textContent = `Displayed run: ${runConfig.N} ion(s), nc = ${runConfig.nc}; initial spin θ = ${runConfig.spin.theta}, φ = ${runConfig.spin.phi} rad; ${modes}.`;
+    $('run-state').textContent = `Displayed run: ${runConfig.N} ion(s), nc = ${runConfig.nc}. Initial spin θ = ${runConfig.spin.theta}, φ = ${runConfig.spin.phi} rad. ${modes}.`;
     const retained = document.createElement('span');
     retained.className = `flag ${['green','amber','red'].includes(result.retained.level) ? result.retained.level : 'red'}`;
     retained.textContent = `Retained population: ${fmt(result.retained.value)} (${result.retained.level}). Amber below 0.99; red below 0.95.`;
@@ -218,14 +876,44 @@
     result.t.forEach((t, i) => {const option = document.createElement('option'); option.value = i; option.textContent = `${fmt(t)} µs (sample ${i})`; $('neg-time').append(option);});
     $('neg-time').value = String(result.t.length - 1);
   }
-  new ResizeObserver(() => {if (result) draw(true);}).observe($('spin-plot'));
+  const resize = new ResizeObserver(() => {
+    $('axial').onchange();
+    if (result) draw(true);
+  });
+  resize.observe($('trace'));
+  resize.observe($('spin-plot'));
+  $('more').ontoggle = () => {if ($('more').open && result) draw(true);};
+  $('bins').onchange = $('extent').onchange = () => {if(result)views.spectra(result,runConfig,false);};
+  $('parameters').oninput = event => {if (event.target.tagName !== 'SELECT') changed();};
+  $('parameters').onchange = changed;
+  for (const id of ['parameters','mps-form']) {
+    $(id).addEventListener('invalid', event => {
+      const field = event.target.closest('details');
+      if (field) field.open = true;
+    }, true);
+  }
+  $('reset').onclick = () => {
+    $('ions').value='2'; $('theta').value='0'; $('phi').value='0'; $('samples').value='300';
+    example.forEach((v,i)=>{ $('det-'+i).value=v; });
+    preset();chosenSpin();changed();
+  };
+  $('resonant').onclick=()=>{
+    example.forEach((_,i)=>{ $('det-'+i).value=0; });
+    changed();
+  };
   $('parameters').onsubmit = event => {
     event.preventDefault(); if (!$('parameters').reportValidity()) return;
     terminate(); result = null; runConfig = config(); busy(true);
-    $('progress').value = 0; $('status').textContent = 'Running in a worker…';
+    $('pending').hidden = true;
+    $('progress').value = 0; $('status').textContent = 'Calculating locally…';
+    $('record-status').textContent = 'Includes settings, time series, spectral lines, engine version and result SHA-256.';
+    const computing=document.createElement('p'); computing.textContent='Calculating the spin trace…';
+    $('trace').replaceChildren(computing); $('probe').hidden=true; $('trace-check').textContent='';
+    $('spectral-results').hidden=true;
+    $('spectral-status').textContent='Calculating the spectra…';
     document.querySelectorAll('.plot,.flags').forEach(el => el.replaceChildren());
     for (const id of ['retained','window','run-state','backflow-x','backflow-y','backflow-z','bound']) $(id).textContent = '';
-    $('neg-value').textContent = 'Spin | all modes; calculated only on request.';
+    $('neg-value').textContent = 'Spin versus all modes, calculated on request.';
     $('entropy-title').textContent = 'Spin entropy (bits)';
     try {
       worker = createWorker();
@@ -235,10 +923,13 @@
         if (worker !== current) return;
         const data = event.data;
         try {
-          if (data.type === 'progress') $('progress').value = Math.max(0, Math.min(1, data.fraction));
+          if (data.type === 'progress') {
+            $('progress').value = Math.max(0, Math.min(1, data.fraction));
+            $('status').textContent=data.fraction < .5 ? 'Calculating the spin and spectra…' : 'Checking a smaller cutoff…';
+          }
           if (data.type === 'result') {
             result = data.result; draw(); $('progress').value = 1; busy(false);
-            $('status').textContent = bundle.stub ? 'Development run complete — made-up stub data.' : 'Run complete.';
+            $('status').textContent = bundle.stub ? 'Development run complete — made-up stub data.' : 'Run complete. Explore the trace or compare spectra.';
           }
           if (data.type === 'negativity') {
             $('neg-value').textContent = `Logarithmic negativity at ${fmt(result.t[data.sampleIndex])} µs: ${fmt(data.value)}.`;
@@ -250,17 +941,39 @@
       worker.postMessage({type:'run', config:runConfig});
     } catch (e) { error(e.message); }
   };
-  $('stop').onclick = () => {terminate(); busy(false); $('status').textContent = 'Stopped. Worker terminated.';};
+  $('stop').onclick = () => {
+    terminate(); busy(false); $('status').textContent = 'Stopped. Worker terminated.';
+    if (!result) { $('trace').replaceChildren(); $('spectral-status').textContent='Stopped. Run again to calculate the spectra.'; }
+  };
   $('negativity').onclick = () => {
     if (!result || !worker) return;
     busy(true); $('status').textContent = 'Calculating negativity in a worker…';
     worker.postMessage({type:'negativity', sampleIndex:number('neg-time')});
   };
   $('ions').onchange = preset;
-  $('cutoff').onchange = () => {for (let j = 0; j < number('ions'); j++) if ($(`fock-${j}`)) $(`fock-${j}`).max = number('cutoff') - 1;};
+  $('cutoff').onchange = () => {for (let j = 0; j < number('ions'); j++) if ($(`fock-${j}`)) $(`fock-${j}`).max = number('cutoff');};
   $('theta').oninput = chosenSpin; $('phi').oninput = chosenSpin;
   $('build-warning').hidden = !bundle.stub;
   preset(); chosenSpin();
+  function save(filename, record) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2) + '\n'], {type:'application/json'}));
+    const link = document.createElement('a'); link.href = url; link.download = filename;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  setupMPS({$, views, number, numeric, bundle, fmt, example, createWorker, save});
+  $('more').open = location.hash === '#more';
+  document.querySelectorAll('a[href="#more"]').forEach(link => {
+    link.onclick = () => { $('more').open = true; };
+  });
+  const followLink = () => {
+    if(location.hash==='#more') $('more').open = true;
+  };
+  window.addEventListener('hashchange',followLink);
+  // Start the illustrative two-ion example once. Subsequent runs are explicit.
+  window.addEventListener('load', () => {
+    if (['','#more','#spectra','#experiment','#parameters'].includes(location.hash) && !runConfig && number('ions')===2) $('parameters').requestSubmit();
+  },{once:true});
   // Record export is independent of the numerical engine.
   $('download').onclick = async () => {
     if (!result) return;
@@ -270,10 +983,7 @@
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(snapshot)));
       const record = {config:snapshotConfig, result:snapshot, engineVersion:bundle.engineVersion,
         resultSha256:Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')};
-      const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2) + '\n'], {type:'application/json'}));
-      const link = document.createElement('a'); link.href = url; link.download = 'spin-phonon-run.json';
-      document.body.append(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      save('spin-phonon-run.json',record);
       $('record-status').textContent = 'Run record download requested.';
     } catch (e) { $('record-status').textContent = `Download unavailable: ${e.message}`; }
   };

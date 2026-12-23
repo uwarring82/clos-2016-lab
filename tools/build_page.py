@@ -9,19 +9,24 @@ ROOT = Path(__file__).resolve().parents[1]
 MARKER = 'STUB-ENGINE-MUST-NOT-SHIP'
 
 def build(allow_stub=False):
-    paths = ['page/index.html', 'page/style.css', 'page/app.js',
-             'explorer/eigen.js', 'explorer/hermitian.js', 'lab/engine.js', 'page/worker.js']
+    scripts = ['page/views.js', 'page/mps.js', 'page/app.js']
+    worker_paths = ['explorer/eigen.js', 'explorer/hermitian.js', 'lab/engine.js',
+                    'lab/mps.js', 'page/worker.js']
+    paths = ['page/index.html', 'page/style.css', 'page/axial.json', *scripts, *worker_paths]
     inputs = {p: (ROOT / p).read_text() for p in paths}
     presets = [(ROOT / f'explorer/preset{i}.json').read_text() for i in (1, 2, 3)]
     stub = any(MARKER in s for s in [*inputs.values(), *presets])
     if stub and not allow_stub:
         raise ValueError(f'{MARKER}: refusing to build; development only: --allow-stub')
-    worker = '\n;\n'.join(inputs[p] for p in paths[3:])
-    bundle = dict(worker=worker, presets=[json.loads(s)['config'] for s in presets],
+    worker = '\n;\n'.join(inputs[p] for p in worker_paths)
+    app = '\n;\n'.join(inputs[p] for p in scripts)
+    bundle = dict(worker=worker, axial=json.loads(inputs['page/axial.json']),
+                  mpsVersion='sha256:' + hashlib.sha256(inputs['lab/mps.js'].encode()).hexdigest(),
+                  presets=[json.loads(s)['config'] for s in presets],
                   engineVersion='sha256:' + hashlib.sha256(inputs['lab/engine.js'].encode()).hexdigest(), stub=stub)
     encoded = json.dumps(bundle, ensure_ascii=True, separators=(',', ':')).replace('<', '\\u003c')
     return (inputs['page/index.html'].replace('/* PAGE_CSS */', inputs['page/style.css'])
-            .replace('/* PAGE_BUNDLE */', encoded).replace('/* PAGE_JS */', inputs['page/app.js'])).encode()
+            .replace('/* PAGE_BUNDLE */', encoded).replace('/* PAGE_JS */', app)).encode()
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

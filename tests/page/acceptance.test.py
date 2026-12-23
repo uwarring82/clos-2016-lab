@@ -17,43 +17,82 @@ spec = importlib.util.spec_from_file_location('build_page', ROOT / 'tools/build_
 builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
+# These are reader-initiated navigation destinations, never page dependencies.
+LAB = 'https://github.com/uwarring82/clos-2016-lab'
+SOURCE = ('https://github.com/uwarring82/clos-prl-2016-sandbox/blob/'
+          '099835436740b133afcdbc36ff093828436f3f5c')
+REFERENCES = {
+    'https://doi.org/10.1103/PhysRevLett.117.170401',
+    'https://arxiv.org/pdf/1509.07712#page=12',
+    SOURCE + '/notes/2026-12-19-spin-benchmark-plan.md',
+    SOURCE + '/bench/methods/CAP96.md',
+    LAB, LAB + '/blob/main/lab/MPS.md', LAB + '/blob/main/PROVENANCE.md',
+}
+ANCHORS = {'#experiment', '#parameters', '#model', '#more', '#mps', '#spectra',
+           '#spectral-model', '#notes', '#n1', '#n2', '#n3', '#n4', '#n5', '#n6'}
+
+
 class Document(HTMLParser):
     def __init__(self, html):
         super().__init__(); self.tags = []; self.visible = []; self.hidden = 0
+        self.in_footer = False
+        self.notes = []
+        self.references = set()
         self.feed(html)
     def handle_starttag(self, tag, attrs):
-        self.tags.append((tag, dict(attrs)))
+        attrs = dict(attrs)
+        self.tags.append((tag, attrs))
+        if tag == 'footer': self.in_footer = True
+        if self.in_footer and tag == 'a': self.references.add(attrs.get('href'))
         if tag in ('script', 'style'): self.hidden += 1
     def handle_endtag(self, tag):
+        if tag == 'footer': self.in_footer = False
         if tag in ('script', 'style'): self.hidden -= 1
     def handle_data(self, data):
-        if not self.hidden: self.visible.append(data)
+        if not self.hidden:
+            self.visible.append(data)
+            if self.in_footer: self.notes.append(data)
 
 class PageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.html = (ROOT / 'docs/index.html').read_text()
         cls.doc = Document(cls.html)
-        cls.text = ' '.join(cls.doc.visible)
+        # Preserve text split by inline subscript and superscript markup.
+        cls.text = ' '.join(''.join(cls.doc.visible).split())
+        cls.notes = ' '.join(''.join(cls.doc.notes).split())
+        cls.ids = {a['id']: tag for tag, a in cls.doc.tags if 'id' in a}
 
     def test_C1_single_file_assembly(self):
         self.assertTrue((ROOT / 'docs/.nojekyll').is_file())
         self.assertNotIn('/* PAGE_', self.html)
         self.assertEqual(len([1 for tag, _ in self.doc.tags if tag == 'html']), 1)
+        self.assertEqual(len(self.ids), sum('id' in a for _, a in self.doc.tags), 'duplicate ID')
 
     def test_C2_no_network_static(self):
         self.assertNotRegex(self.html, r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\s*\(')
         self.assertNotRegex(self.html, r'@import\b|url\s*\(')
+        destinations = set()
         for tag, attrs in self.doc.tags:
-            self.assertNotIn('src', attrs)
-            self.assertNotIn('srcset', attrs)
-            self.assertNotIn('ping', attrs)
+            for name in ('src', 'srcset', 'ping', 'poster', 'action', 'formaction', 'xlink:href'):
+                self.assertNotIn(name, attrs)
+            self.assertNotEqual(attrs.get('http-equiv', '').lower(), 'refresh')
             if 'href' in attrs:
                 self.assertEqual(tag, 'a')
-                self.assertEqual(attrs['href'], 'https://doi.org/10.1103/PhysRevLett.117.170401')
+                href = attrs['href']
+                destinations.add(href)
+                if href in ANCHORS:
+                    self.assertIn(href[1:], self.ids)
+                else:
+                    self.assertIn(href, REFERENCES)
+                    self.assertIn('noreferrer', attrs.get('rel', '').split())
+        self.assertEqual(destinations, ANCHORS | REFERENCES)
+        self.assertTrue(REFERENCES <= self.doc.references)
         csp = next(a['content'] for t, a in self.doc.tags if a.get('http-equiv') == 'Content-Security-Policy')
-        for directive in ["default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'", 'worker-src blob:', "connect-src 'none'"]:
-            self.assertIn(directive, csp)
+        self.assertEqual({d.strip() for d in csp.split(';') if d.strip()}, {
+            "default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'",
+            'worker-src blob:', 'child-src blob:', "connect-src 'none'", "img-src 'none'",
+            "base-uri 'none'", "form-action 'none'"})
         self.assertNotRegex(self.html, r'\b(?:localStorage|sessionStorage|indexedDB)\b|document\.cookie')
 
     def test_C3_equal_plot_structure(self):
@@ -63,9 +102,36 @@ class PageTests(unittest.TestCase):
         self.assertIn('@media(max-width:700px)', css)
 
     def test_C6_required_notices(self):
-        for text in ['θ = 0 is UP (+z)', 'θ = π is DOWN (−z)', 'exploratory, not reviewed by a person',
-                     'GitHub, which hosts this page, logs visitor IP addresses; the page itself sends and stores nothing',
-                     'Clos et al.', 'Phys. Rev. Lett. 117, 170401 (2016)', 'MIT', 'CC BY 4.0']:
+        self.assertEqual(self.ids['notes'], 'footer')
+        for i in range(1, 7):
+            self.assertEqual(self.ids[f'n{i}'], 'li')
+        for text in ['θ = 0 is UP (+z)', 'θ = π is DOWN (−z)']:
+            self.assertIn(text, self.text)
+        for text in ['exploratory, not reviewed by a person', 'logs visitor IP addresses',
+                     'runs locally and saves a file only on request', 'Clos et al.',
+                     'Phys. Rev. Lett. 117, 170401 (2016)', 'MIT', 'CC BY 4.0',
+                     'neither the paper’s time series nor its code', '²⁵Mg⁺', '²⁶Mg⁺',
+                     'equal masses', 'Negative detuning is a sign check',
+                     'preliminary thermal benchmarks', 'zero frequency excluded',
+                     'Finite sampling can miss increases']:
+            self.assertIn(text, self.notes)
+
+    def test_experiment_controls_and_navigation(self):
+        for _, attrs in self.doc.tags:
+            for key in ('for', 'aria-labelledby', 'aria-describedby'):
+                for target in attrs.get(key, '').split():
+                    self.assertIn(target, self.ids)
+        for prefix in ('', 'mps-'):
+            for name, tag in [('axial', 'select'), ('chain', 'div'), ('trace', 'div'),
+                              ('sample', 'input'), ('readout', 'output'),
+                              ('run', 'button'), ('stop', 'button')]:
+                self.assertEqual(self.ids[prefix + name], tag)
+        for name in ['mode-table', 'energies', 'gaps', 'extent', 'bins', 'peak-table',
+                     'mps-n', 'mps-nc', 'bond', 'steps', 'mps-save']:
+            self.assertIn(name, self.ids)
+        for text in ['Each spectrum starts with the same initial state',
+                     'carries the state from one stage to the next', 'four or five axial modes',
+                     'all modes in their ground states']:
             self.assertIn(text, self.text)
 
     def test_C7_editorial_constraints(self):
@@ -79,10 +145,14 @@ class PageTests(unittest.TestCase):
             validate({}, schema)
 
     def test_computation_and_trust_text(self):
-        for text in ['What is computed', 'H = sum_j w_j n_j', 'states 0 through nc inclusive',
-                     'Three ions take about a minute', 'nc-2 (three ions: nc-1) to nc',
-                     "This is a new calculation; it uses neither the paper's data nor the paper's code."]:
+        for text in ['What is computed', 'H/h =', '∑ⱼ νⱼ n̂ⱼ', 'Motion', '(Δ/2) σz', 'Spin bias',
+                     '(Ω/2)(σ+D + σ−D†)', 'Driven spin flips', 'D = ∏ⱼ exp[i ηⱼ (aⱼ + aⱼ†)]',
+                     'Lamb–Dicke parameter', 'U(t) = exp[−2πi (H/h) t]',
+                     'P(ε) = ∑ᵢ ρᵢᵢ δ(ε − εᵢ)', 'Sz(f) = ∑g > 0 2 |Ag|² δ(f − g)']:
             self.assertIn(text, self.text)
+        for text in ['states 0 through nc inclusive', 'nc − 2 (three ions use nc − 1)',
+                     'These checks do not establish convergence', 'Spectra use the larger basis only']:
+            self.assertIn(text, self.notes)
 
     def test_C9_builder_refuses_stub(self):
         if builder.MARKER in (ROOT / 'lab/engine.js').read_text():

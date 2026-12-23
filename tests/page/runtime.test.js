@@ -10,18 +10,19 @@ const {execFileSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const html = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const bundle = JSON.parse(html.match(/<script id="bundle" type="application\/json">([\s\S]*?)<\/script>/)[1]);
-const app = fs.readFileSync(path.join(root, 'page/app.js'), 'utf8');
+const app = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 // Small DOM double for controller tests. It does not claim layout or browser coverage.
 function harness(source = bundle.worker) {
   const elements = new Map(), blobs = new Map(), workers = [], downloads = [];
   let width = 520, resize;
   class Element {
-    constructor(tag) {this.tag = tag; this.children = []; this.value = ''; this.style = {}; this.disabled = false; this.textContent = '';}
+    constructor(tag) {this.tag = tag; this.children = []; this.value = ''; this.style = {setProperty(k,v){this[k]=v;}}; this.disabled = false; this.textContent = '';}
     set id(id) {this._id = id; elements.set(id, this);} get id() {return this._id;}
     append(...children) {this.children.push(...children); if(this.tag === 'select' && !this.value && this.children.length) this.value = this.children[0].value;}
     replaceChildren(...children) {this.children = children;}
     setAttribute(k,v) {this[k] = String(v);}
+    addEventListener() {}
     reportValidity() {return true;}
     getBoundingClientRect() {return {width};}
     click() {if (this.download) downloads.push(blobs.get(this.href));}
@@ -31,11 +32,14 @@ function harness(source = bundle.worker) {
     const el = new Element(match[1]); el.id = match[3];
     for (const a of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) el[a[1] === 'class' ? 'className' : a[1]] = a[2];
   }
-  elements.get('ions').value = '1';
+  elements.get('ions').value = '2';
+  elements.get('mps-n').value = '4';
+  elements.get('bins').value = '80';
+  elements.get('extent').value = 'main';
   elements.get('bundle').textContent = JSON.stringify({...bundle, worker:source});
   const document = {getElementById:id => elements.get(id), createElement:tag => new Element(tag),
     createElementNS:(_,tag) => new Element(tag), body:new Element('body'),
-    querySelectorAll:() => [...elements.values()].filter(e => ['plot','flags'].includes(e.className))};
+    querySelectorAll:sel => sel.startsWith('a[') ? [] : [...elements.values()].filter(e => ['plot','flags'].includes(e.className))};
   class LocalBlob {constructor(parts) {this.text = parts.join('');}}
   const URL = {createObjectURL:blob => {const id = `blob:${blobs.size}`; blobs.set(id, blob); return id;}, revokeObjectURL:() => {}};
   class Worker {
@@ -48,7 +52,8 @@ function harness(source = bundle.worker) {
     terminate() {this.terminated = true; this.thread.terminate();}
   }
   vm.runInNewContext(app, {document, Worker, URL, Blob:LocalBlob, crypto:webcrypto, TextEncoder,
-    ResizeObserver:class {constructor(callback) {resize = callback;} observe() {}},
+    window:{addEventListener(){}},location:{hash:''},
+    ResizeObserver:class {constructor(callback) {resize ??= callback;} observe() {}},
     setTimeout:fn => fn(), console});
   const $ = id => elements.get(id);
   return {$, workers, downloads, resize:w => {width = w; resize();}, run:() => $('parameters').onsubmit({preventDefault(){}}),
@@ -62,7 +67,7 @@ async function until(predicate, timeout=120000) {
 test('C1/C5/C6: default run, presets, flags, common axes and pure-state labels', async () => {
   const h = harness();
   try {
-    assert.equal(Number(h.$('duration-0').value), Number((13 / (3 * bundle.presets[0].drive)).toFixed(4)));
+    assert.equal(Number(h.$('duration-0').value), Number((13 / (3 * bundle.presets[1].drive)).toFixed(4)));
     for (const N of [1,2,3]) {
       h.$('duration-0').value = '0.1234';
       h.$('ions').value = String(N); h.$('ions').onchange();
@@ -70,7 +75,7 @@ test('C1/C5/C6: default run, presets, flags, common axes and pure-state labels',
       assert.equal(Number(h.$('cutoff').max), [20,20,6][N-1]);
       for (let i = 0; i < 3; i++) {
         assert.equal(Number(h.$(`duration-${i}`).value), Number((13 / (3 * bundle.presets[N-1].drive)).toFixed(4)));
-        assert.equal(Number(h.$(`det-${i}`).value), 0);
+        assert.equal(Number(h.$(`det-${i}`).value), [0,.7,-.7][i]);
       }
       h.run(); await until(()=>!h.$('run').disabled);
       assert.match(h.$('status').textContent, /complete/i);
@@ -80,6 +85,11 @@ test('C1/C5/C6: default run, presets, flags, common axes and pure-state labels',
       assert.equal(config.modes.length, N);
       assert.deepEqual(config.modes.map(m=>m.nbar), bundle.presets[N-1].nbar);
       assert.equal(h.$('entropy-title').textContent, 'Spin entropy (bits)');
+      assert.equal(h.$('spectral-results').hidden, false);
+      for(const id of ['energies','gaps']) assert.equal(h.$(id).children.filter(e=>e.className==='density').length,3);
+      assert.equal(h.$('axial').children.length,N);
+      assert.ok(h.$('trace').children.length);
+      assert.equal(h.$('peak-table').children.length,3);
       assert.equal(Number(h.$('neg-time').value), h.$('neg-time').children.length - 1);
       assert.doesNotMatch(h.$('run-state').textContent, /[{}\[\]]/);
       const names = ['spin','occupation','entropy','distance-x','distance-y','distance-z'];
@@ -154,4 +164,28 @@ test('worker does one run and only computes negativity on request', async () => 
   assert.equal(calls.length,1); assert.deepEqual(posted.map(m=>m.type),['progress','result']);
   await self.onmessage({data:{type:'negativity',sampleIndex:9}});
   assert.equal(calls[1][2],9); assert.equal(posted.at(-1).value,.25);
+});
+
+test('MPS worker is independent, permits longer chains, and records the physical preparation', async () => {
+  const h=harness();
+  try {
+    h.$('mps-n').value='5'; h.$('mps-n').onchange();
+    assert.equal(h.$('mps-axial').children.length,5);
+    h.$('mps-form').onsubmit({preventDefault(){}});
+    await until(()=>!h.$('mps-run').disabled);
+    assert.match(h.$('mps-status').textContent,/complete/i);
+    assert.equal(h.$('mps-trace').children[0].role,'img');
+    h.$('mps-save').onclick();
+    const record = JSON.parse(h.downloads[0].text);
+    assert.equal(record.config.N,5);
+    assert.ok(record.config.modes.every(m=>m.type==='fock'&&m.n===0));
+    assert.deepEqual(record.config.omega,bundle.axial[4].omega);
+    assert.equal(record.result.sz.length,289);
+    assert.equal(record.method,'pure-state-mps');
+    assert.equal(record.engineVersion,bundle.mpsVersion);
+    h.$('steps').value='48';
+    h.$('mps-form').onsubmit({preventDefault(){}});
+    await until(()=>!h.$('mps-run').disabled);
+    assert.match(h.$('mps-diff').textContent,/145 shared/);
+  } finally { h.close(); }
 });
